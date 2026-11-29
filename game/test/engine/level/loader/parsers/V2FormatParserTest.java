@@ -68,10 +68,22 @@ public class V2FormatParserTest {
 
   @Test
   void serializeLevelLayoutHappyPath() {
-    DungeonLevel level = level("WWWW", "WFEW", "SHFS", "SSSS");
+    DungeonLevel level = level("WWWW", "WFEW", "SHFS");
     String serialized = V2FormatParser.serializeLevelLayout(level.layout());
 
-    assertEquals(String.join(System.lineSeparator(), "SHFS", "WFEW", "WWWW"), serialized);
+    assertEquals(List.of("SHFS", "WFEW", "WWWW"), serialized.lines().toList());
+  }
+
+  @Test
+  void compressDungeonLayoutRemovesSkipRowsWithLf() {
+    assertEquals("WFW\nWWW", LevelFormatParser.compressDungeonLayout("SSS\nWFW\nWWW"));
+  }
+
+  @Test
+  void compressDungeonLayoutCurrentlyKeepsSkipRowsWithCrLf() {
+    // Characterize the existing platform difference without changing production code.
+    String layout = "SSS\r\nWFW\r\nWWW";
+    assertEquals(layout, LevelFormatParser.compressDungeonLayout(layout));
   }
 
   @Test

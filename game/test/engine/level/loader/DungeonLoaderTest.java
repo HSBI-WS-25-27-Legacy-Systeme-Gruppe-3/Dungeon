@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mockStatic;
 
 import engine.Entity;
 import engine.Game;
@@ -20,6 +21,7 @@ import engine.utils.IVoidFunction;
 import engine.utils.Point;
 import engine.utils.Tuple;
 import feature.level.MissingLevelException;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
@@ -34,6 +36,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedStatic;
 
 /** Tests for {@link DungeonLoader} class. */
 public class DungeonLoaderTest {
@@ -54,9 +57,23 @@ public class DungeonLoaderTest {
   private IVoidFunction originalAfterAllLevels;
   private Entity player;
   private int afterAllLevelsCalls;
+  private final List<BufferedReader> openedReaders = new ArrayList<>();
+  private MockedStatic<LevelParser> trackedParser;
 
   @BeforeEach
   void setup() throws Exception {
+    // The loader currently leaves file readers open. Track them without replacing
+    // parsing, and close them after the test so Windows can delete @TempDir files.
+    trackedParser =
+        mockStatic(
+            LevelParser.class,
+            invocation -> {
+              if (invocation.getMethod().getName().equals("parseLevel")
+                  && invocation.getArgument(0) instanceof BufferedReader reader) {
+                openedReaders.add(reader);
+              }
+              return invocation.callRealMethod();
+            });
     Game.removeAllEntities();
     Game.removeAllSystems();
     Resources.remove(ILevel.class);
@@ -81,7 +98,20 @@ public class DungeonLoaderTest {
   }
 
   @AfterEach
-  void cleanup() {
+  void cleanup() throws IOException {
+    IOException failure = null;
+    try {
+      for (BufferedReader reader : openedReaders) {
+        try {
+          reader.close();
+        } catch (IOException e) {
+          if (failure == null) failure = e;
+          else failure.addSuppressed(e);
+        }
+      }
+    } finally {
+      trackedParser.close();
+    }
     levels.clear();
     levels.putAll(originalLevels);
     DungeonLoader.clearLevelOrder();
@@ -89,6 +119,7 @@ public class DungeonLoaderTest {
     Game.removeAllEntities();
     Game.removeAllSystems();
     Resources.remove(ILevel.class);
+    if (failure != null) throw failure;
   }
 
   private static Field staticField(String name) throws NoSuchFieldException {
