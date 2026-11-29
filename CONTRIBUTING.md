@@ -20,7 +20,7 @@ Nehmt euch bitte Tickets, welche in der Spalte `Todo` hängen. Um ein Ticket zu 
 **HINWEIS**: Achtet darauf, Branches und PRs (Target-Branches) auf dem Fork zu erstellen, nicht auf dem originalen Dungeon Repo.
 
 ### Branches
-* Ausgehend von `master` abzweigen (*keine* verschachtelten Branches). 
+* Ausgehend von `development` abzweigen (*keine* verschachtelten Branches). PRs gehen gegen `development`.
 * **Benennung**: `<ticketnr>-<description>` (zB. `3-test-coverage`)
 
 ### Assignee & Titel
