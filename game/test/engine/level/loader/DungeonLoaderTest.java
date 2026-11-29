@@ -57,6 +57,8 @@ public class DungeonLoaderTest {
 
   @BeforeEach
   void setup() throws Exception {
+    Game.removeAllEntities();
+    Game.removeAllSystems();
     Resources.remove(ILevel.class);
     Game.add(new LevelSystem());
     player = new Entity();
@@ -66,6 +68,7 @@ public class DungeonLoaderTest {
 
     levels = levelsMap();
     originalLevels = new HashMap<>(levels);
+    levels.clear();
     originalAfterAllLevels = (IVoidFunction) staticField("afterAllLevels").get(null);
     DungeonLoader.clearLevelOrder();
     DungeonLoader.afterAllLevels(() -> afterAllLevelsCalls++);

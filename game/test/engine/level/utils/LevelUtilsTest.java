@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
 
 import com.badlogic.gdx.ai.pfa.DefaultGraphPath;
 import com.badlogic.gdx.ai.pfa.GraphPath;
@@ -33,6 +35,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 /** Tests for {@link LevelUtils} class. */
 public class LevelUtilsTest {
@@ -49,6 +52,9 @@ public class LevelUtilsTest {
 
   @BeforeEach
   void setup() {
+    Game.removeAllEntities();
+    Game.removeAllSystems();
+    Resources.remove(ILevel.class);
     Game.add(new LevelSystem());
     level = level("WWWWWWW", "WFFFWFW", "WFEFWHW", "WFFFWDW", "WWWWWWW");
     Game.currentLevel(level);
@@ -112,13 +118,27 @@ public class LevelUtilsTest {
     return tiles.stream().map(Tile::coordinate).collect(Collectors.toSet());
   }
 
+  private static void assertAccessiblePath(
+      GraphPath<Tile> path, Coordinate start, Coordinate target, int expectedLength) {
+    assertEquals(expectedLength, path.getCount(), "shortest path length including endpoints");
+    assertEquals(start, path.get(0).coordinate());
+    assertEquals(target, path.get(path.getCount() - 1).coordinate());
+    for (int i = 0; i < path.getCount(); i++) {
+      assertTrue(path.get(i).isAccessible(), "path must contain only accessible tiles");
+      if (i > 0) {
+        Coordinate previous = path.get(i - 1).coordinate();
+        Coordinate current = path.get(i).coordinate();
+        int distance = Math.abs(current.x() - previous.x()) + Math.abs(current.y() - previous.y());
+        assertEquals(1, distance, "consecutive tiles must share an edge");
+      }
+    }
+  }
+
   @Test
   void calculatePathCoordinatesHappyPath() {
     GraphPath<Tile> path = LevelUtils.calculatePath(new Coordinate(1, 1), new Coordinate(3, 3));
 
-    assertTrue(path.getCount() > 0);
-    assertEquals(new Coordinate(1, 1), path.get(0).coordinate());
-    assertEquals(new Coordinate(3, 3), LevelUtils.lastTile(path).coordinate());
+    assertAccessiblePath(path, new Coordinate(1, 1), new Coordinate(3, 3), 5);
   }
 
   @Test
@@ -197,12 +217,16 @@ public class LevelUtilsTest {
   @Test
   void calculatePathToRandomTileInRangePointHappyPath() {
     Point center = new Point(2.5f, 2.5f);
-    Set<Coordinate> reachable = coordinates(LevelUtils.accessibleTilesInRange(center, 1));
+    Point selected = tile(3, 2).position();
+    try (MockedStatic<LevelUtils> utils = mockStatic(LevelUtils.class, CALLS_REAL_METHODS)) {
+      utils
+          .when(() -> LevelUtils.randomAccessibleTileInRangeAsPoint(center, 1))
+          .thenReturn(Optional.of(selected));
 
-    GraphPath<Tile> path = LevelUtils.calculatePathToRandomTileInRange(center, 1);
+      GraphPath<Tile> path = LevelUtils.calculatePathToRandomTileInRange(center, 1);
 
-    assertEquals(new Coordinate(2, 2), path.get(0).coordinate());
-    assertTrue(reachable.contains(LevelUtils.lastTile(path).coordinate()));
+      assertAccessiblePath(path, new Coordinate(2, 2), new Coordinate(3, 2), 2);
+    }
   }
 
   @Test
@@ -216,14 +240,18 @@ public class LevelUtilsTest {
 
   @Test
   void calculatePathToRandomTileInRangeEntityHappyPath() {
-    Entity entity = entityAt(2.5f, 2.5f);
-    Set<Coordinate> reachable =
-        coordinates(LevelUtils.accessibleTilesInRange(new Point(2.5f, 2.5f), 1));
+    Point center = new Point(2.5f, 2.5f);
+    Entity entity = entityAt(center.x(), center.y());
+    Point selected = tile(3, 2).position();
+    try (MockedStatic<LevelUtils> utils = mockStatic(LevelUtils.class, CALLS_REAL_METHODS)) {
+      utils
+          .when(() -> LevelUtils.randomAccessibleTileInRangeAsPoint(center, 1))
+          .thenReturn(Optional.of(selected));
 
-    GraphPath<Tile> path = LevelUtils.calculatePathToRandomTileInRange(entity, 1);
+      GraphPath<Tile> path = LevelUtils.calculatePathToRandomTileInRange(entity, 1);
 
-    assertEquals(new Coordinate(2, 2), path.get(0).coordinate());
-    assertTrue(reachable.contains(LevelUtils.lastTile(path).coordinate()));
+      assertAccessiblePath(path, new Coordinate(2, 2), new Coordinate(3, 2), 2);
+    }
   }
 
   @Test
@@ -244,8 +272,7 @@ public class LevelUtilsTest {
   void calculatePathEntitiesHappyPath() {
     GraphPath<Tile> path = LevelUtils.calculatePath(entityAt(1.5f, 1.5f), entityAt(3.5f, 3.5f));
 
-    assertEquals(new Coordinate(1, 1), path.get(0).coordinate());
-    assertEquals(new Coordinate(3, 3), LevelUtils.lastTile(path).coordinate());
+    assertAccessiblePath(path, new Coordinate(1, 1), new Coordinate(3, 3), 5);
   }
 
   @Test
@@ -278,8 +305,7 @@ public class LevelUtilsTest {
     addPlayerAt(3.5f, 3.5f);
     GraphPath<Tile> path = LevelUtils.calculatePathToPlayer(entityAt(1.5f, 1.5f));
 
-    assertEquals(new Coordinate(1, 1), path.get(0).coordinate());
-    assertEquals(new Coordinate(3, 3), LevelUtils.lastTile(path).coordinate());
+    assertAccessiblePath(path, new Coordinate(1, 1), new Coordinate(3, 3), 5);
   }
 
   @Test
@@ -418,6 +444,16 @@ public class LevelUtilsTest {
   void randomAccessibleTileInRangeAsPointHappyPath() {
     Optional<Point> point = LevelUtils.randomAccessibleTileInRangeAsPoint(new Point(1.5f, 1.5f), 0);
     assertEquals(Optional.of(tile(1, 1).position()), point);
+  }
+
+  @Test
+  void randomAccessibleTileInRangeAsPointSelectsFloorInsteadOfInaccessibleCenter() {
+    Game.currentLevel(level("WWW", "WFW", "WWW"));
+
+    Optional<Point> selected =
+        LevelUtils.randomAccessibleTileInRangeAsPoint(new Point(0.5f, 1.5f), 1);
+
+    assertEquals(Optional.of(new Point(1, 1)), selected);
   }
 
   @Test

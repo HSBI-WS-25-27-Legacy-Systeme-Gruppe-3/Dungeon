@@ -1,17 +1,12 @@
 package engine.level.loader.parsers;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import engine.level.DungeonLevel;
 import engine.level.utils.LevelElement;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,21 +31,22 @@ public class LevelFormatParserTest {
   }
 
   @Test
-  void parseLevelIsAbstractAndDeclaresIOException() throws NoSuchMethodException {
-    Method method =
-        LevelFormatParser.class.getDeclaredMethod("parseLevel", BufferedReader.class, String.class);
-
-    assertTrue(Modifier.isAbstract(method.getModifiers()));
-    assertArrayEquals(new Class<?>[] {IOException.class}, method.getExceptionTypes());
-    assertEquals(DungeonLevel.class, method.getReturnType());
+  void readLineTrimsSurroundingWhitespace() throws IOException {
+    assertEquals("data", LevelFormatParser.readLine(reader("  \tdata  \t")));
   }
 
   @Test
-  void serializeLevelIsAbstract() throws NoSuchMethodException {
-    Method method = LevelFormatParser.class.getDeclaredMethod("serializeLevel", DungeonLevel.class);
-
-    assertTrue(Modifier.isAbstract(method.getModifiers()));
-    assertEquals(String.class, method.getReturnType());
+  void readLinePropagatesIOException() {
+    BufferedReader failing =
+        new BufferedReader(new StringReader("")) {
+          @Override
+          public String readLine() throws IOException {
+            throw new IOException("read failed");
+          }
+        };
+    IOException failure =
+        assertThrows(IOException.class, () -> LevelFormatParser.readLine(failing));
+    assertEquals("read failed", failure.getMessage());
   }
 
   @Test
@@ -66,6 +62,8 @@ public class LevelFormatParserTest {
             """);
 
     assertEquals("first line", LevelFormatParser.readLine(reader));
+    assertEquals("second line", LevelFormatParser.readLine(reader));
+    assertEquals("", LevelFormatParser.readLine(reader));
   }
 
   @Test
