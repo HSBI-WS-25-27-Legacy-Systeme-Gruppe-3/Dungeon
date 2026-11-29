@@ -1,6 +1,7 @@
 package engine.systems;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
@@ -23,7 +24,9 @@ import engine.level.utils.LevelElement;
 import engine.resources.MutableRes;
 import engine.utils.Point;
 import engine.utils.Vector2;
+import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
@@ -221,6 +224,27 @@ public class MoveSystemTest {
     // already maximally against the wall)
     assertTrue(oldPos.x() < pc.position().x());
     verify(onWallHit, times(0)).accept(entity);
+  }
+
+  @Test
+  void removesCornerCorrectionTimerWhenEntityIsRemoved() throws ReflectiveOperationException {
+    DungeonLevel mockedLevel = mock(DungeonLevel.class);
+    Tile accessibleTile = mock(Tile.class);
+    when(mockedLevel.tileAt(any(Point.class))).thenReturn(Optional.of(accessibleTile));
+    when(accessibleTile.isAccessible()).thenReturn(true);
+    levelRes.set(mockedLevel);
+
+    Game.add(system);
+    system.execute();
+
+    Field field = MoveSystem.class.getDeclaredField("cornerCorrectTimers");
+    field.setAccessible(true);
+    Map<?, ?> timers = (Map<?, ?>) field.get(system);
+    assertTrue(timers.containsKey(entity), "Movement must create the timer entry");
+
+    Game.remove(entity);
+
+    assertFalse(timers.containsKey(entity), "Removing the entity must remove its timer entry");
   }
 
   /** Tests that when velocity is zero, the position does not change. */
