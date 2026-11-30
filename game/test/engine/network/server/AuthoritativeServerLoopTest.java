@@ -3,7 +3,12 @@ package engine.network.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.when;
 
 import engine.Game;
 import engine.level.elements.ILevel;
@@ -21,16 +26,29 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
+/**
+ * Testclass for 'AuthoritativeServerLoop.java'
+ */
 public class AuthoritativeServerLoopTest {
 
   private AuthoritativeServerLoop serverLoop;
 
+  /**
+   * Initialisiert serverLoop with a Mock of Res<Ilevel>
+   *
+   *   <p>so, that you can test with different Instances, of Res
+   *
+   * @param res Mock eines Res<ILevel>
+   */
   public void initializeAuthoritativeServerLoopWithMockedRes(Res<ILevel> res) {
     ServerTransport serverTransport = mock(ServerTransport.class);
     serverLoop = new AuthoritativeServerLoop(serverTransport, res);
     serverLoop.start();
   }
 
+  /**
+   * Initialises serverLoop
+   */
   @BeforeEach
   public void setUp() {
     ServerTransport serverTransport = mock(ServerTransport.class);
