@@ -26,12 +26,17 @@ public class AuthoritativeServerLoopTest {
 
   private AuthoritativeServerLoop serverLoop;
 
-  @BeforeEach
-  public void setUp() {
-    Res<ILevel> res = mock(Res.class);
-    when(res.version()).thenReturn(1L, 2L);
+  // used, if you need to test with changing/non-changing levels
+  public void initializeAuthoritativeServerLoopWithMockedRes(Res<ILevel> res) {
     ServerTransport serverTransport = mock(ServerTransport.class);
     serverLoop = new AuthoritativeServerLoop(serverTransport, res);
+    serverLoop.start();
+  }
+
+  @BeforeEach
+  public void setUp() {
+    ServerTransport serverTransport = mock(ServerTransport.class);
+    serverLoop = new AuthoritativeServerLoop(serverTransport);
     serverLoop.start();
   }
 
@@ -65,6 +70,11 @@ public class AuthoritativeServerLoopTest {
 
   @Test
   void keepClientBaselineAndSnapshotsAtUnchangedLevel() throws ReflectiveOperationException {
+
+    Res<ILevel> res = mock(Res.class);
+    when(res.version()).thenReturn(1L, 1L);
+    initializeAuthoritativeServerLoopWithMockedRes(res);
+
     ClientState firstClient = mock(ClientState.class);
     ClientState secondClient = mock(ClientState.class);
     Set<ClientState> clients = Set.of(firstClient, secondClient);
@@ -98,6 +108,11 @@ public class AuthoritativeServerLoopTest {
   @Test
   void clearClientBaselinesAndSnapshotsWhenLevelObjectChangesDespiteSameName()
       throws ReflectiveOperationException {
+
+    Res<ILevel> res = mock(Res.class);
+    when(res.version()).thenReturn(1L, 2L);
+    initializeAuthoritativeServerLoopWithMockedRes(res);
+
     ClientState firstClient = mock(ClientState.class);
     ClientState secondClient = mock(ClientState.class);
     Set<ClientState> clients = Set.of(firstClient, secondClient);
