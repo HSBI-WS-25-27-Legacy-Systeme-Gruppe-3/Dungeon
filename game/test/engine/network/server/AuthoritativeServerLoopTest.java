@@ -1,32 +1,30 @@
 package engine.network.server;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
+
 import engine.Game;
 import engine.level.elements.ILevel;
 import engine.level.loader.DungeonLoader;
 import engine.network.FullSnapshotSendReason;
 import engine.network.delta.SnapshotHistory;
 import engine.network.messages.s2c.SnapshotMessage;
+import engine.resources.Res;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-
-import engine.resources.Res;
-import org.mockito.MockedStatic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.*;
+import org.mockito.MockedStatic;
 
 public class AuthoritativeServerLoopTest {
 
   private AuthoritativeServerLoop serverLoop;
 
-  // used, if you need to test with changing/non-changing levels
   public void initializeAuthoritativeServerLoopWithMockedRes(Res<ILevel> res) {
     ServerTransport serverTransport = mock(ServerTransport.class);
     serverLoop = new AuthoritativeServerLoop(serverTransport, res);
@@ -58,7 +56,7 @@ public class AuthoritativeServerLoopTest {
     ILevel level = mock(ILevel.class);
 
     try (MockedStatic<DungeonLoader> dungeonLoader = mockStatic(DungeonLoader.class);
-         MockedStatic<Game> game = mockStatic(Game.class)) {
+        MockedStatic<Game> game = mockStatic(Game.class)) {
       dungeonLoader.when(DungeonLoader::currentLevel).thenReturn("test-level");
       game.when(Game::currentLevel).thenReturn(Optional.of(level));
 
@@ -142,5 +140,4 @@ public class AuthoritativeServerLoopTest {
       }
     }
   }
-
 }

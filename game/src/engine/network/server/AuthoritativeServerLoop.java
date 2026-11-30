@@ -72,6 +72,13 @@ public final class AuthoritativeServerLoop {
   private final Changes levelChanges;
   private boolean firstLevelSeen;
 
+  /**
+   * Content of the Constructor gets extacted
+   *
+   * <p>so, that only the Resources of the current Level can be accessed
+   *
+   * @param netService The ServerTransport to use for network communication.
+   */
   public AuthoritativeServerLoop(ServerTransport netService) {
     this(netService, Resources.level());
   }
@@ -304,6 +311,17 @@ public final class AuthoritativeServerLoop {
             });
   }
 
+  /**
+   * Clears the snapshot history, if following conditions are met:
+   *
+   * <ul>
+   *   <li>current Level isn't empty
+   *   <li>current Level isn't the first Level shown
+   *   <li>current Level changed, since the last check occurred
+   * </ul>
+   *
+   * @param clients
+   */
   public void clearSnapshotBaselinesOnLevelChange(Set<ClientState> clients) {
     // As before, only levels loaded by the DungeonLoader (they have a name) are considered.
     if (currentLevelName().isEmpty()) {
