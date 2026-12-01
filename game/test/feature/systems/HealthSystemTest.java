@@ -257,4 +257,27 @@ public class HealthSystemTest {
     assertEquals(6, component.currentHealthpoints());
     Mockito.verifyNoMoreInteractions(observer);
   }
+
+  /** Verifies that idle entities do not trigger damage events. */
+  @Test
+  public void idleEntityDoesNotTriggerDamageEvents() {
+    Entity entity = new Entity();
+    HealthComponent component = new HealthComponent(10);
+    entity.add(animationComponent);
+    entity.add(component);
+    Game.add(entity);
+
+    HealthSystem system = new HealthSystem();
+    Game.add(system);
+
+    IHealthObserver observer = Mockito.mock(IHealthObserver.class);
+    system.registerObserver(observer);
+
+    system.execute();
+    system.execute();
+    system.execute();
+
+    assertEquals(10, component.currentHealthpoints());
+    Mockito.verifyNoInteractions(observer);
+  }
 }
