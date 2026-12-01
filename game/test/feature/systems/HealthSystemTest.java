@@ -18,6 +18,7 @@ import engine.utils.components.path.SimpleIPath;
 import feature.components.HealthComponent;
 import feature.health.Damage;
 import feature.health.DamageType;
+import feature.health.IHealthObserver;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -71,13 +72,21 @@ public class HealthSystemTest {
     entity.add(animationComponent);
     entity.add(component);
     Game.add(entity);
+
     HealthSystem system = new HealthSystem();
     Game.add(system);
-    component.currentHealthpoints(0);
+    IHealthObserver observer = Mockito.mock(IHealthObserver.class);
+    system.registerObserver(observer);
 
+    component.currentHealthpoints(0);
     system.execute();
+
     assertEquals(HealthSystem.DEATH_STATE, animationComponent.currentState().name);
     assertFalse(Game.levelEntities().anyMatch(e -> e == entity));
+    Mockito.verify(observer, Mockito.only())
+        .onHealthEvent(
+            new HealthSystem.HSData(entity, component, animationComponent),
+            IHealthObserver.HealthEvent.DEATH);
   }
 
   /** WTF? . */
@@ -109,14 +118,23 @@ public class HealthSystemTest {
     entity.add(animationComponent);
     entity.add(component);
     Game.add(entity);
+
     component.receiveHit(new Damage(5, DamageType.FIRE, null));
     component.receiveHit(new Damage(2, DamageType.FIRE, null));
     HealthSystem system = new HealthSystem();
     Game.add(system);
 
+    IHealthObserver observer = Mockito.mock(IHealthObserver.class);
+    system.registerObserver(observer);
+
     system.execute();
+
     assertEquals(3, component.currentHealthpoints());
     assertEquals(HealthSystem.DAMAGE_STATE, animationComponent.currentState().name);
+    Mockito.verify(observer, Mockito.only())
+        .onHealthEvent(
+            new HealthSystem.HSData(entity, component, animationComponent),
+            IHealthObserver.HealthEvent.DAMAGE);
   }
 
   /** WTF? . */
@@ -133,7 +151,13 @@ public class HealthSystemTest {
     component.receiveHit(new Damage(-3, DamageType.FIRE, null));
     HealthSystem system = new HealthSystem();
     Game.add(system);
+    IHealthObserver observer = Mockito.mock(IHealthObserver.class);
+    system.registerObserver(observer);
+
     system.execute();
+
+    Mockito.verifyNoInteractions(observer);
+
     assertEquals(6, component.currentHealthpoints());
     assertNotEquals(HealthSystem.DAMAGE_STATE, animationComponent.currentState().name);
   }
@@ -148,12 +172,19 @@ public class HealthSystemTest {
     entity.add(animationComponent);
     entity.add(component);
     Game.add(entity);
+
     component.receiveHit(new Damage(0, DamageType.FIRE, null));
     HealthSystem system = new HealthSystem();
     Game.add(system);
+
+    IHealthObserver observer = Mockito.mock(IHealthObserver.class);
+    system.registerObserver(observer);
+
     system.execute();
+
     assertEquals(10, component.currentHealthpoints());
     assertNotEquals(HealthSystem.DAMAGE_STATE, animationComponent.currentState().name);
+    Mockito.verifyNoInteractions(observer);
   }
 
   /** WTF? . */
@@ -163,5 +194,67 @@ public class HealthSystemTest {
     HealthSystem system = new HealthSystem();
     Game.add(system);
     system.execute();
+  }
+
+  /** Verifies that god mode reports damage only when health points decrease. */
+  @Test
+  public void godModeReportsOnlyActualHealthLoss() {
+    Entity entity = new Entity();
+    HealthComponent component = new HealthComponent(3);
+    component.godMode(true);
+    entity.add(animationComponent);
+    entity.add(component);
+    Game.add(entity);
+
+    HealthSystem system = new HealthSystem();
+    Game.add(system);
+    IHealthObserver observer = Mockito.mock(IHealthObserver.class);
+    system.registerObserver(observer);
+
+    component.receiveHit(new Damage(5, DamageType.FIRE, null));
+    system.execute();
+
+    assertEquals(1, component.currentHealthpoints());
+    Mockito.verify(observer)
+        .onHealthEvent(
+            new HealthSystem.HSData(entity, component, animationComponent),
+            IHealthObserver.HealthEvent.DAMAGE);
+
+    component.receiveHit(new Damage(5, DamageType.FIRE, null));
+    system.execute();
+
+    assertEquals(1, component.currentHealthpoints());
+    Mockito.verifyNoMoreInteractions(observer);
+  }
+
+  /** Verifies that a removed observer receives no further damage events. */
+  @Test
+  public void removedObserverReceivesNoFurtherDamageEvents() {
+    Entity entity = new Entity();
+    HealthComponent component = new HealthComponent(10);
+    entity.add(animationComponent);
+    entity.add(component);
+    Game.add(entity);
+
+    HealthSystem system = new HealthSystem();
+    Game.add(system);
+    IHealthObserver observer = Mockito.mock(IHealthObserver.class);
+    system.registerObserver(observer);
+
+    component.receiveHit(new Damage(2, DamageType.FIRE, null));
+    system.execute();
+
+    assertEquals(8, component.currentHealthpoints());
+    Mockito.verify(observer)
+        .onHealthEvent(
+            new HealthSystem.HSData(entity, component, animationComponent),
+            IHealthObserver.HealthEvent.DAMAGE);
+
+    system.removeObserver(observer);
+    component.receiveHit(new Damage(2, DamageType.FIRE, null));
+    system.execute();
+
+    assertEquals(6, component.currentHealthpoints());
+    Mockito.verifyNoMoreInteractions(observer);
   }
 }
