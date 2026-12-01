@@ -2,17 +2,28 @@ package feature.utils;
 
 import engine.Game;
 import engine.level.Tile;
+import engine.level.elements.ILevel;
 import engine.level.utils.Coordinate;
 import engine.level.utils.LevelElement;
+import engine.resources.Res;
+import engine.resources.Resources;
 import engine.utils.Direction;
 import feature.components.BlockViewComponent;
 import feature.systems.EventScheduler;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /** Utility class for level-related operations. */
 public class LevelUtils {
+
+  private static final Res<ILevel> LEVEL = Resources.level();
+
+  private static Optional<Tile> tileAt(Coordinate coordinate) {
+    return LEVEL.get().flatMap(level -> level.tileAt(coordinate));
+  }
+
   /**
    * Checks if Coordinate A can see Coordinate B in the given direction.
    *
@@ -25,9 +36,9 @@ public class LevelUtils {
       Coordinate coordinateA, Coordinate CoordinateB, Direction direction) {
     if (coordinateA.equals(CoordinateB)) return true;
 
-    Tile firstTile = Game.tileAt(coordinateA).orElse(null);
-    Tile currentTile = Game.tileAt(coordinateA).orElse(null);
-    Tile targetTile = Game.tileAt(CoordinateB).orElse(null);
+    Tile firstTile = tileAt(coordinateA).orElse(null);
+    Tile currentTile = tileAt(coordinateA).orElse(null);
+    Tile targetTile = tileAt(CoordinateB).orElse(null);
     if (targetTile == null || !targetTile.canSeeThrough()) return false;
     while (!targetTile.equals(currentTile)) {
       if (currentTile == null || !currentTile.canSeeThrough()) return false;
@@ -51,7 +62,7 @@ public class LevelUtils {
    * @return true if the tile at the given coordinate is accessible, false otherwise.
    */
   public static boolean isWalkable(Coordinate coord) {
-    Tile tile = Game.tileAt(coord).orElse(null);
+    Tile tile = tileAt(coord).orElse(null);
     return tile != null && tile.isAccessible();
   }
 
@@ -93,7 +104,7 @@ public class LevelUtils {
 
     while (true) {
       // Stop if the current tile is a wall
-      Tile tile = Game.tileAt(new Coordinate(x, y)).orElse(null);
+      Tile tile = tileAt(new Coordinate(x, y)).orElse(null);
       if (tile != null && tile.levelElement() == LevelElement.WALL) {
         return false;
       }
@@ -144,7 +155,7 @@ public class LevelUtils {
                   continue; // Skip if no direct line of sight
                 }
 
-                Tile tile = Game.tileAt(target).orElse(null);
+                Tile tile = tileAt(target).orElse(null);
                 if (tile != null) {
                   actionPerTile.accept(tile);
                 }
