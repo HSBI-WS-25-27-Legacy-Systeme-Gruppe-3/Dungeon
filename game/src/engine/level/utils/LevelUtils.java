@@ -392,8 +392,8 @@ public final class LevelUtils {
    * Get a random free tile from the current level. A free tile is a tile that is accessible and not
    * occupied by any entity.
    *
-   * @see #isFreeTile(Tile)
    * @return An Optional containing a random free tile if available, otherwise an empty Optional.
+   * @see #isFreeTile(Tile)
    */
   public static Optional<Tile> freeTile() {
     if (Game.currentLevel().isEmpty()) {
