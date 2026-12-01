@@ -6,6 +6,7 @@ import engine.Entity;
 import engine.Game;
 import engine.components.PositionComponent;
 import engine.level.Tile;
+import engine.level.elements.ILevel;
 import engine.level.elements.tile.DoorTile;
 import engine.utils.Direction;
 import engine.utils.Point;
@@ -37,7 +38,8 @@ public final class LevelUtils {
   /**
    * Finds the path from the given point to another given point.
    *
-   * <p>Throws an IllegalArgumentException if the tile at 'from' or 'to' is non-accessible.
+   * <p>Returns an empty path if the tile at 'from' or 'to' does not exist or is non-accessible, or
+   * if no path between them exists.
    *
    * @param from The start point.
    * @param to The end point.
@@ -50,7 +52,8 @@ public final class LevelUtils {
   /**
    * Finds the path from the given coordinate to another given coordinate.
    *
-   * <p>Throws an IllegalArgumentException if the tile at the start or end is non-accessible.
+   * <p>Returns an empty path if the tile at the start or end does not exist or is non-accessible,
+   * or if no path between them exists.
    *
    * @param from The start coordinate.
    * @param to The end coordinate.
@@ -65,20 +68,25 @@ public final class LevelUtils {
   }
 
   /**
-   * Calculates a path of tiles between two points, assuming they lie on a straight horizontal or
-   * vertical line.
+   * Calculates a path of tiles between two points, ignoring whether the tiles are accessible.
    *
    * @param from the start point
    * @param to the end point
-   * @return a path containing all tiles from {@code from} to {@code to}
+   * @return a path containing all tiles from {@code from} to {@code to}, or an empty path if
+   *     invalid
+   * @see #calculatePathInsideWall(Coordinate, Coordinate)
    */
   public static GraphPath<Tile> calculatePathInsideWall(final Point from, final Point to) {
     return calculatePathInsideWall(from.toCoordinate(), to.toCoordinate());
   }
 
   /**
-   * Calculates a path of tiles between two coordinates, assuming they lie on a straight horizontal
-   * or vertical line.
+   * Calculates a path of tiles between two coordinates, ignoring whether the tiles are accessible.
+   *
+   * <p>The path first moves along the x-axis and then along the y-axis. If both coordinates do not
+   * lie on a straight horizontal or vertical line, the result is an L-shaped path.
+   *
+   * <p>If a tile on the way does not exist, an empty path is returned.
    *
    * @param from the start coordinate
    * @param to the end coordinate
@@ -100,7 +108,7 @@ public final class LevelUtils {
 
     while (!current.equals(to)) {
       Tile currentTile = Game.tileAt(current).orElse(null);
-      if (currentTile == null) break;
+      if (currentTile == null) return new DefaultGraphPath<>();
       path.add(currentTile);
 
       // one step towards the end coordinate
@@ -127,7 +135,7 @@ public final class LevelUtils {
    * <p>If there is no accessible tile in the range, the path will be calculated from the given
    * start point to the given start point.
    *
-   * <p>Throws an IllegalArgumentException if the tile at the start point is non-accessible.
+   * <p>Returns an empty path if the tile at the start point does not exist or is non-accessible.
    *
    * @param point The start point.
    * @param radius Radius in which the tiles are to be considered.
@@ -144,7 +152,7 @@ public final class LevelUtils {
    * <p>If there is no accessible tile in the range, the path will be calculated from the given
    * start point to the given start point.
    *
-   * <p>Throws an IllegalArgumentException if the entities position is on a non-accessible tile.
+   * <p>Returns an empty path if the entities position is not on an existing, accessible tile.
    *
    * @param entity Entity whose position is the center point.
    * @param radius Radius in which the tiles are to be considered.
@@ -163,7 +171,8 @@ public final class LevelUtils {
   /**
    * Finds the path from the position of one entity to the position of another entity.
    *
-   * <p>Throws an IllegalArgumentException if one of the entities position is non-accessible.
+   * <p>Returns an empty path if one of the entities positions is not on an existing, accessible
+   * tile.
    *
    * @param from Entity whose position is the start point.
    * @param to Entity whose position is the goal point.
@@ -185,7 +194,8 @@ public final class LevelUtils {
    * <p>If no player exists in the game, the path will be calculated from the given entity to the
    * given entity.
    *
-   * <p>Throws an IllegalArgumentException if one of the entities position is non-accessible.
+   * <p>Returns an empty path if one of the entities positions is not on an existing, accessible
+   * tile.
    *
    * @param entity Entity from which the path to the player is calculated.
    * @return Path from the entity to the player, if there is no player, the path from the entity to
@@ -202,6 +212,7 @@ public final class LevelUtils {
    *
    * @param path Considered GraphPath.
    * @return Last Tile in the given path.
+   * @throws IndexOutOfBoundsException if the given path is empty.
    * @see GraphPath
    */
   public static Tile lastTile(final GraphPath<Tile> path) {
@@ -311,8 +322,12 @@ public final class LevelUtils {
    */
   public static List<Tile> accessibleTilesInRange(final Point center, float radius) {
     List<Tile> tiles = tilesInRange(center, radius);
-    tiles.removeIf(tile -> !tile.isAccessible() && !(tile instanceof DoorTile));
+    tiles.removeIf(LevelUtils::isBlocked);
     return tiles;
+  }
+
+  private static boolean isBlocked(final Tile tile) {
+    return !tile.isAccessible() && !(tile instanceof DoorTile);
   }
 
   /**
@@ -374,9 +389,10 @@ public final class LevelUtils {
   }
 
   /**
-   * Get a random free tile from the current level. A free tile is a tile that is of type FLOOR and
-   * is not occupied by any entity and is accessible.
+   * Get a random free tile from the current level. A free tile is a tile that is accessible and not
+   * occupied by any entity.
    *
+   * @see #isFreeTile(Tile)
    * @return An Optional containing a random free tile if available, otherwise an empty Optional.
    */
   public static Optional<Tile> freeTile() {
@@ -420,13 +436,15 @@ public final class LevelUtils {
    * <p>Neighbors are the tiles directly above, below, left, and right of the given Tile.
    *
    * @param tile Tile to get the neighbors for
-   * @return Set with the neighbor tiles.
+   * @return Set with the neighbor tiles, or an empty set if no level is loaded.
    */
   public static Set<Tile> neighbours(final Tile tile) {
     // Direction vectors for moving up, down, left, and right+
     Set<Tile> returnSet = new HashSet<>();
-    Tuple<Integer, Integer> levelSize = Game.currentLevel().orElse(null).size();
-    Tile[][] layout = Game.currentLevel().orElse(null).layout();
+    ILevel level = Game.currentLevel().orElse(null);
+    if (level == null) return returnSet;
+    Tuple<Integer, Integer> levelSize = level.size();
+    Tile[][] layout = level.layout();
     Coordinate coordinate = tile.coordinate();
     for (Vector2 deltaVector : DELTA_VECTORS) {
       Coordinate newCoordinate = coordinate.translate(deltaVector);
@@ -454,14 +472,17 @@ public final class LevelUtils {
    * Changes the visibility of a rectangular area within the level. The area is defined by the top
    * left and bottom right coordinates. If a tile within the specified area is null, it is skipped.
    *
+   * <p>The order of the coordinates does not matter; they are normalized like in {@link
+   * #tintArea(Coordinate, Coordinate, int)}.
+   *
    * @param topLeft The top left coordinate of the area.
    * @param bottomRight The bottom right coordinate of the area.
    * @param visible The visibility status to be set for the area.
    */
   public static void changeVisibilityForArea(
       Coordinate topLeft, Coordinate bottomRight, boolean visible) {
-    for (int x = topLeft.x(); x <= bottomRight.x(); x++) {
-      for (int y = bottomRight.y(); y <= topLeft.y(); y++) {
+    for (int x = minX(topLeft, bottomRight); x <= maxX(topLeft, bottomRight); x++) {
+      for (int y = minY(topLeft, bottomRight); y <= maxY(topLeft, bottomRight); y++) {
         Game.tileAt(new Coordinate(x, y)).ifPresent(tile -> tile.visible(visible));
       }
     }
@@ -470,16 +491,18 @@ public final class LevelUtils {
   /**
    * Checks if a given Tile is within a given area.
    *
+   * <p>The order of the coordinates does not matter.
+   *
    * @param tile The tile to check.
    * @param topLeft The top left coordinate of the area.
    * @param bottomRight The bottom right coordinate of the area.
    * @return true if the tile is within the area, false if not.
    */
   public static boolean isTileWithinArea(Tile tile, Coordinate topLeft, Coordinate bottomRight) {
-    return tile.coordinate().x() >= topLeft.x()
-        && tile.coordinate().x() <= bottomRight.x()
-        && tile.coordinate().y() >= bottomRight.y()
-        && tile.coordinate().y() <= topLeft.y();
+    return tile.coordinate().x() >= minX(topLeft, bottomRight)
+        && tile.coordinate().x() <= maxX(topLeft, bottomRight)
+        && tile.coordinate().y() >= minY(topLeft, bottomRight)
+        && tile.coordinate().y() <= maxY(topLeft, bottomRight);
   }
 
   /**
@@ -511,16 +534,24 @@ public final class LevelUtils {
    * top-left and bottom-right coordinates. It adds each tile within these bounds to a list, which
    * is then returned.
    *
+   * <p>The order of the coordinates does not matter. Coordinates outside the level are ignored, so
+   * only the part of the area that lies inside the level is returned.
+   *
    * @param topLeft The top-left coordinate of the rectangular area.
    * @param bottomRight The bottom-right coordinate of the rectangular area.
-   * @return A list of tiles within the specified rectangular area in the level.
+   * @return A list of tiles within the specified rectangular area in the level, or an empty list if
+   *     no level is loaded.
    */
   public static List<Tile> tilesInArea(Coordinate topLeft, Coordinate bottomRight) {
-    Tile[][] layout = Game.currentLevel().orElse(null).layout();
-    List<Tile> tiles = new java.util.ArrayList<>();
-    for (int x = topLeft.x(); x <= bottomRight.x(); x++) {
-      for (int y = bottomRight.y(); y <= topLeft.y(); y++) {
-        tiles.add(layout[y][x]);
+    List<Tile> tiles = new ArrayList<>();
+    ILevel level = Game.currentLevel().orElse(null);
+    if (level == null) return tiles;
+    Tile[][] layout = level.layout();
+    for (int x = minX(topLeft, bottomRight); x <= maxX(topLeft, bottomRight); x++) {
+      for (int y = minY(topLeft, bottomRight); y <= maxY(topLeft, bottomRight); y++) {
+        if (y >= 0 && y < layout.length && x >= 0 && x < layout[y].length) {
+          tiles.add(layout[y][x]);
+        }
       }
     }
     return tiles;
@@ -534,15 +565,26 @@ public final class LevelUtils {
    * @param color The color to tint the area with.
    */
   public static void tintArea(Coordinate start, Coordinate end, int color) {
-    int minX = Math.min(start.x(), end.x());
-    int maxX = Math.max(start.x(), end.x());
-    int minY = Math.min(start.y(), end.y());
-    int maxY = Math.max(start.y(), end.y());
-
-    for (int x = minX; x <= maxX; x++) {
-      for (int y = minY; y <= maxY; y++) {
+    for (int x = minX(start, end); x <= maxX(start, end); x++) {
+      for (int y = minY(start, end); y <= maxY(start, end); y++) {
         Game.tileAt(new Coordinate(x, y)).ifPresent(t -> t.tintColor(color));
       }
     }
+  }
+
+  private static int minX(Coordinate a, Coordinate b) {
+    return Math.min(a.x(), b.x());
+  }
+
+  private static int maxX(Coordinate a, Coordinate b) {
+    return Math.max(a.x(), b.x());
+  }
+
+  private static int minY(Coordinate a, Coordinate b) {
+    return Math.min(a.y(), b.y());
+  }
+
+  private static int maxY(Coordinate a, Coordinate b) {
+    return Math.max(a.y(), b.y());
   }
 }
