@@ -19,6 +19,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
  *
  * <p>Further global state can be reset by implementing a {@link TestStateReset}.
  *
+ * <p>The static fields of {@link com.badlogic.gdx.Gdx}, such as {@code Gdx.input} and {@code
+ * Gdx.graphics}, are restored after each test, see {@link GdxStateReset}.
+ *
  * @see CleanGameExtension
  */
 @Target(ElementType.TYPE)
