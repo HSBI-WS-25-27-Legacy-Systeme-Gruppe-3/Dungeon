@@ -73,10 +73,14 @@ public class HealthSystem extends System {
     if (dmgAmount > 0) hsd.dc.sendSignal(DAMAGE_SIGNAL);
 
     // reset all damage objects in health component and apply damage
+    int healthBefore = hsd.hc.currentHealthpoints();
     hsd.hc.clearDamage();
-    hsd.hc.currentHealthpoints(hsd.hc.currentHealthpoints() - dmgAmount);
-    observers.forEach(observer -> observer.onHealthEvent(hsd, IHealthObserver.HealthEvent.DAMAGE));
+    hsd.hc.currentHealthpoints(healthBefore - dmgAmount);
 
+    if (hsd.hc.currentHealthpoints() < healthBefore) {
+      observers.forEach(
+          observer -> observer.onHealthEvent(hsd, IHealthObserver.HealthEvent.DAMAGE));
+    }
     // return data object to enable method chaining/streaming
     return hsd;
   }
