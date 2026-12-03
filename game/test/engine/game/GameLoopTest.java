@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +27,7 @@ import engine.level.loader.LevelParser;
 import engine.network.ConnectionListener;
 import engine.network.MessageDispatcher;
 import engine.network.handler.INetworkHandler;
+import engine.network.messages.c2s.InitialWorldReady;
 import engine.network.messages.s2c.LevelChangeEvent;
 import engine.network.server.ClientState;
 import engine.network.server.Session;
@@ -214,8 +216,9 @@ class GameLoopTest {
 
     INetworkHandler network = mock(INetworkHandler.class);
 
-    when(network.send(eq((short) 0), any(), eq(true)))
-        .thenReturn(CompletableFuture.completedFuture(false));
+    CompletableFuture<Boolean> retry = new CompletableFuture<>();
+    when(network.send(eq((short) 0), any(InitialWorldReady.class), eq(true)))
+        .thenReturn(CompletableFuture.completedFuture(false), retry);
 
     try (MockedStatic<Game> game = mockStatic(Game.class)) {
       game.when(Game::isMultiplayerClient).thenReturn(true);
@@ -224,6 +227,15 @@ class GameLoopTest {
 
       method.invoke(gameLoop);
 
+      verify(network).send(eq((short) 0), any(InitialWorldReady.class), eq(true));
+      assertFalse(readySent.getBoolean(gameLoop));
+
+      method.invoke(gameLoop);
+
+      verify(network, times(2)).send(eq((short) 0), any(InitialWorldReady.class), eq(true));
+      assertTrue(readySent.getBoolean(gameLoop));
+
+      retry.complete(false);
       assertFalse(readySent.getBoolean(gameLoop));
     }
   }
