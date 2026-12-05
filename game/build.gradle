@@ -1,5 +1,6 @@
 plugins {
     id 'java-library'
+    id 'jacoco'
     id 'com.google.protobuf'
     id 'application'
     id 'org.beryx.runtime' version "${beryxRuntimeVersion}"
@@ -245,6 +246,53 @@ tasks.register('runTheLastHourServer', JavaExec) {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+}
+
+// Java 25 support, matching the former local coverage init script.
+jacoco {
+    toolVersion = '0.8.14'
+}
+
+def engineTest = tasks.register('engineTest', Test) {
+    group = 'verification'
+    description = 'Run all tests in engine.* with JaCoCo coverage.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'engine.*'
+    }
+    // Coverage refreshes should execute tests even when their inputs have not changed.
+    outputs.upToDateWhen { false }
+}
+
+def engineCoverage = tasks.register('engineCoverage', JacocoReport) {
+    group = 'verification'
+    description = 'Run engine tests and generate HTML, XML and CSV coverage reports for engine code.'
+    dependsOn engineTest
+    executionData engineTest.get()
+    sourceDirectories.setFrom(sourceSets.main.allJava.srcDirs)
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+        include 'engine/**'
+        exclude 'engine/network/proto/**'
+    })
+    reports {
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/engine/html')
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/engine/engine.xml')
+        csv.required = true
+        csv.outputLocation = layout.buildDirectory.file('reports/jacoco/engine/engine.csv')
+    }
+    doLast {
+        def reportDirectory = reports.html.outputLocation.get().asFile
+        logger.lifecycle("Engine coverage: ${new File(reportDirectory, 'index.html').toURI()}")
+    }
+}
+
+engineTest.configure {
+    // Keep the report available for debugging even if an assertion fails.
+    finalizedBy engineCoverage
 }
 
 tasks.named('checkstyleMain') {
