@@ -8,8 +8,8 @@ import java.util.Set;
 
 /**
  * Setzt vor jedem Test das Tracking auf den Ausgangszustand: keine laufende Session, kein Ergebnis
- * und keine Raum-Kennung. Zusätzlich wird der Ablageordner für Tracking-Dateien auf ein
- * temporäres Verzeichnis umgelenkt, damit kein versehentlicher Sessionstart echte Dateien anlegt.
+ * und keine Raum-Kennung. Zusätzlich wird der Ablageordner für Tracking-Dateien auf ein temporäres
+ * Verzeichnis umgelenkt, damit kein versehentlicher Sessionstart echte Dateien anlegt.
  * Netzwerk-Uploads sind in Tests ohnehin deaktiviert.
  */
 public final class TrackingReset implements TestStateReset {
