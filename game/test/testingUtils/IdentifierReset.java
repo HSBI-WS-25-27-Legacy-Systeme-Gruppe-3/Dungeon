@@ -13,9 +13,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Entity-ID-Zähler beginnt wieder bei 0 bzw. -1, der Namenszähler der Level bei 1, und der
  * DungeonLoader hat keinen aktuellen Level und keine aktuelle Variante.
  */
-public final class IdentifierReset {
+public final class IdentifierReset implements TestStateReset {
 
   /** Setzt die ID-Zähler und die aktuellen Level-Zeiger zurück. */
+  @Override
   public void before() {
     resetEntityIds();
     resetLevelNameSuffix();
@@ -23,6 +24,7 @@ public final class IdentifierReset {
   }
 
   /** Nach dem Test ist nichts zu tun, der nächste Test setzt die Zähler wieder zurück. */
+  @Override
   public void after() {}
 
   private static void resetEntityIds() {

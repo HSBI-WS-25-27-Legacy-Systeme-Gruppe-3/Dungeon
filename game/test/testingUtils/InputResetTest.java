@@ -19,7 +19,7 @@ class InputResetTest {
 
   @Test
   void clearsPressedKeys() throws Exception {
-    pressedKeys().add(Input.Keys.W);
+    intSet("pressedKeys").add(Input.Keys.W);
     assertTrue(InputManager.isKeyPressed(Input.Keys.W));
 
     reset.before();
@@ -28,9 +28,21 @@ class InputResetTest {
   }
 
   @Test
+  void clearsPressedMouseButtons() throws Exception {
+    intSet("pressedButtons").add(Input.Buttons.LEFT);
+    assertTrue(InputManager.isButtonPressed(Input.Buttons.LEFT));
+
+    reset.before();
+
+    assertFalse(InputManager.isButtonPressed(Input.Buttons.LEFT));
+  }
+
+  @Test
   void clearsHeldDirection() throws Exception {
     MovementInputSystem.hold(Direction.RIGHT);
+    MovementInputSystem.hold(Direction.UP);
     assertTrue(held("heldX") != 0);
+    assertTrue(held("heldY") != 0);
 
     reset.before();
 
@@ -48,8 +60,8 @@ class InputResetTest {
   }
 
   @SuppressWarnings("unchecked")
-  private static Set<Integer> pressedKeys() throws Exception {
-    Field field = InputManager.class.getDeclaredField("pressedKeys");
+  private static Set<Integer> intSet(String name) throws Exception {
+    Field field = InputManager.class.getDeclaredField(name);
     field.setAccessible(true);
     return (Set<Integer>) field.get(null);
   }

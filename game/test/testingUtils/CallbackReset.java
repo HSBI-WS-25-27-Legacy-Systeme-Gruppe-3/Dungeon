@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * Eingabe-Handler entfernt und die Netzwerk-Strategien auf ihre Standardimplementierung gesetzt.
  * Die vorher gesetzten Callbacks und Strategien werden nach dem Test wiederhergestellt.
  */
-public final class CallbackReset {
+public final class CallbackReset implements TestStateReset {
 
   private IVoidFunction userOnFrame;
   private IVoidFunction userOnSetup;
@@ -27,6 +27,7 @@ public final class CallbackReset {
   private EntitySpawnStrategy entitySpawnStrategy;
 
   /** Merkt sich die gesetzten Callbacks und Strategien und setzt den Ausgangszustand. */
+  @Override
   public void before() {
     userOnFrame = PreRunConfiguration.userOnFrame();
     userOnSetup = PreRunConfiguration.userOnSetup();
@@ -45,6 +46,7 @@ public final class CallbackReset {
   }
 
   /** Stellt die Callbacks und Strategien von vor dem Test wieder her. */
+  @Override
   public void after() {
     PreRunConfiguration.userOnFrame(userOnFrame);
     PreRunConfiguration.userOnSetup(userOnSetup);
