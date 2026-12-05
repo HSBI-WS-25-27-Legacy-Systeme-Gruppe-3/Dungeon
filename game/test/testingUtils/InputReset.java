@@ -9,9 +9,10 @@ import java.lang.reflect.Field;
  * Setzt vor jedem Test die Eingabe auf den Ausgangszustand: keine Taste und kein Mausbutton
  * gedrückt, keine gehaltene Bewegungsrichtung und die Sequenznummer der Eingabe auf 0.
  */
-public final class InputReset {
+public final class InputReset implements TestStateReset {
 
   /** Setzt Tasten-, Maus- und Richtungszustand sowie die Sequenznummer zurück. */
+  @Override
   public void before() {
     InputManager.reset();
     clearHeldDirection();
@@ -19,6 +20,7 @@ public final class InputReset {
   }
 
   /** Nach dem Test ist nichts zu tun, der nächste Test setzt die Eingabe wieder zurück. */
+  @Override
   public void after() {}
 
   private static void clearHeldDirection() {

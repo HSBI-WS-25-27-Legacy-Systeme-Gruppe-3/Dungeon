@@ -10,6 +10,7 @@ import engine.game.PreRunConfiguration;
 import engine.game.WindowEventManager;
 import engine.network.DefaultSnapshotTranslator;
 import engine.network.SnapshotTranslator;
+import engine.network.config.DefaultEntitySpawnStrategy;
 import engine.network.config.EntitySpawnStrategy;
 import engine.network.config.NetworkConfig;
 import engine.network.input.InputCommandRouter;
@@ -51,54 +52,79 @@ class CallbackResetTest {
   }
 
   @Test
-  void clearsUserCallbacks() {
-    AtomicBoolean called = new AtomicBoolean(false);
-    PreRunConfiguration.userOnFrame(() -> called.set(true));
+  void clearsAllUserCallbacks() {
+    AtomicBoolean frameCalled = new AtomicBoolean(false);
+    AtomicBoolean setupCalled = new AtomicBoolean(false);
+    AtomicBoolean levelLoadCalled = new AtomicBoolean(false);
+    PreRunConfiguration.userOnFrame(() -> frameCalled.set(true));
+    PreRunConfiguration.userOnSetup(() -> setupCalled.set(true));
+    PreRunConfiguration.userOnLevelLoad(loaded -> levelLoadCalled.set(true));
 
     reset.before();
     PreRunConfiguration.userOnFrame().execute();
+    PreRunConfiguration.userOnSetup().execute();
+    PreRunConfiguration.userOnLevelLoad().accept(true);
 
-    assertFalse(called.get());
+    assertFalse(frameCalled.get());
+    assertFalse(setupCalled.get());
+    assertFalse(levelLoadCalled.get());
   }
 
   @Test
   void resetsNetworkStrategiesToDefault() {
-    SnapshotTranslator custom = new DefaultSnapshotTranslator();
-    NetworkConfig.SNAPSHOT_TRANSLATOR = custom;
+    SnapshotTranslator customTranslator = new DefaultSnapshotTranslator();
+    EntitySpawnStrategy customSpawn = new DefaultEntitySpawnStrategy();
+    NetworkConfig.SNAPSHOT_TRANSLATOR = customTranslator;
+    NetworkConfig.ENTITY_SPAWN_STRATEGY = customSpawn;
 
     reset.before();
 
-    assertNotSame(custom, NetworkConfig.SNAPSHOT_TRANSLATOR);
+    assertNotSame(customTranslator, NetworkConfig.SNAPSHOT_TRANSLATOR);
     assertInstanceOf(DefaultSnapshotTranslator.class, NetworkConfig.SNAPSHOT_TRANSLATOR);
+    assertNotSame(customSpawn, NetworkConfig.ENTITY_SPAWN_STRATEGY);
+    assertInstanceOf(DefaultEntitySpawnStrategy.class, NetworkConfig.ENTITY_SPAWN_STRATEGY);
   }
 
   @Test
   void restoresCallbacksAndStrategiesAfterTheTest() {
-    IVoidFunction marker = () -> {};
-    SnapshotTranslator custom = new DefaultSnapshotTranslator();
-    PreRunConfiguration.userOnFrame(marker);
-    NetworkConfig.SNAPSHOT_TRANSLATOR = custom;
+    IVoidFunction frameMarker = () -> {};
+    IVoidFunction setupMarker = () -> {};
+    Consumer<Boolean> levelLoadMarker = loaded -> {};
+    SnapshotTranslator translatorMarker = new DefaultSnapshotTranslator();
+    EntitySpawnStrategy spawnMarker = new DefaultEntitySpawnStrategy();
+    PreRunConfiguration.userOnFrame(frameMarker);
+    PreRunConfiguration.userOnSetup(setupMarker);
+    PreRunConfiguration.userOnLevelLoad(levelLoadMarker);
+    NetworkConfig.SNAPSHOT_TRANSLATOR = translatorMarker;
+    NetworkConfig.ENTITY_SPAWN_STRATEGY = spawnMarker;
 
     reset.before();
     reset.after();
 
-    assertSame(marker, PreRunConfiguration.userOnFrame());
-    assertSame(custom, NetworkConfig.SNAPSHOT_TRANSLATOR);
+    assertSame(frameMarker, PreRunConfiguration.userOnFrame());
+    assertSame(setupMarker, PreRunConfiguration.userOnSetup());
+    assertSame(levelLoadMarker, PreRunConfiguration.userOnLevelLoad());
+    assertSame(translatorMarker, NetworkConfig.SNAPSHOT_TRANSLATOR);
+    assertSame(spawnMarker, NetworkConfig.ENTITY_SPAWN_STRATEGY);
   }
 
   @Test
   void clearsWindowListenersAndInputHandlers() throws Exception {
     WindowEventManager.registerWindowRefreshListener(() -> {});
+    WindowEventManager.registerFocusChangeListener(focus -> {});
+    WindowEventManager.registerCloseRequestListener(() -> true);
     InputCommandRouter.register("test:ping", false, context -> {});
 
     reset.before();
 
-    assertTrue(windowRefreshListeners().isEmpty());
+    assertTrue(windowListeners("windowRefreshListeners").isEmpty());
+    assertTrue(windowListeners("windowFocusListeners").isEmpty());
+    assertTrue(windowListeners("closeRequestedListeners").isEmpty());
     assertTrue(InputCommandRouter.registrations().isEmpty());
   }
 
-  private static List<?> windowRefreshListeners() throws Exception {
-    Field field = WindowEventManager.class.getDeclaredField("windowRefreshListeners");
+  private static List<?> windowListeners(String name) throws Exception {
+    Field field = WindowEventManager.class.getDeclaredField(name);
     field.setAccessible(true);
     return (List<?>) field.get(null);
   }
