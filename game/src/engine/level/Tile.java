@@ -207,7 +207,7 @@ public abstract class Tile {
    * @return true if this tile is accessible, false if not.
    */
   public boolean isAccessible() {
-    return levelElement.value();
+    return levelElement.isAccessible();
   }
 
   /**
