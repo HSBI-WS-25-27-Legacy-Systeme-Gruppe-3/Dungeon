@@ -78,7 +78,7 @@ public class TileConnectionTest {
   @Test
   void equalsNull() {
     TileConnection connection = new TileConnection(from, to);
-    assertThrows(NullPointerException.class, () -> connection.equals(null));
+    assertFalse(connection.equals(null));
   }
 
   @Test
