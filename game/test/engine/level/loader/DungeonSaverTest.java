@@ -20,18 +20,17 @@ import engine.level.utils.LevelElement;
 import engine.resources.Resources;
 import java.io.IOException;
 import java.nio.file.Path;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import testingUtils.CleanGame;
 
 /** Tests for {@link DungeonSaver} class. */
+@CleanGame
 public class DungeonSaverTest {
 
   @TempDir Path tempDir;
 
-  private Files originalFiles;
-  private Application originalApp;
   private Files files;
   private Application app;
   private Clipboard clipboard;
@@ -39,9 +38,6 @@ public class DungeonSaverTest {
 
   @BeforeEach
   void setup() {
-    originalFiles = Gdx.files;
-    originalApp = Gdx.app;
-
     files = mock(Files.class);
 
     when(files.local(anyString()))
@@ -64,13 +60,6 @@ public class DungeonSaverTest {
               {LevelElement.WALL, LevelElement.WALL, LevelElement.WALL},
             },
             DesignLabel.DEFAULT);
-  }
-
-  @AfterEach
-  void cleanup() {
-    Gdx.files = originalFiles;
-    Gdx.app = originalApp;
-    Resources.remove(ILevel.class);
   }
 
   private String readSavedFile(String fileName) throws IOException {
