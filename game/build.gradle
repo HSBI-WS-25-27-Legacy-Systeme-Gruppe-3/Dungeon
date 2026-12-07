@@ -266,8 +266,6 @@ def engineTestRandomRuns = (1..3).collect { run ->
         outputs.upToDateWhen { false }
         doFirst { logger.lifecycle("Engine tests run $run uses seed $seed") }
 
-        // a failed run must not stop the other runs, engineTestRandom fails at the end instead
-        ignoreFailures = true
         addTestListener(new TestListener() {
             void beforeSuite(TestDescriptor suite) {}
             void afterSuite(TestDescriptor suite, TestResult result) {
@@ -289,6 +287,13 @@ tasks.register('engineTestRandom') {
         if (failedRandomRuns) {
             throw new GradleException("Engine tests failed in run ${failedRandomRuns.join(', ')}, see the seeds above.")
         }
+    }
+}
+
+// a failed run must not stop the other runs, engineTestRandom fails at the end instead
+gradle.taskGraph.whenReady { graph ->
+    if (graph.hasTask(':game:engineTestRandom')) {
+        engineTestRandomRuns.each { it.get().ignoreFailures = true }
     }
 }
 
