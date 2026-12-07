@@ -57,6 +57,9 @@ public interface DialogType {
     /** Non-blocking achievement unlock popup. */
     ACHIEVEMENT_POPUP("ACHIEVEMENT_POPUP"),
 
+    /** Non-blocking feedback for collecting an item. */
+    ITEM_PICKUP_POPUP("ITEM_PICKUP_POPUP"),
+
     /** Multiple choice selection dialog. */
     MULTIPLE_CHOICE("MULTIPLE_CHOICE"),
 

@@ -17,6 +17,7 @@ import feature.hud.UIUtils;
 import feature.interaction.keypad.KeypadUI;
 import feature.interaction.keypad.TextKeypadUI;
 import feature.inventory.ui.InventoryGUI;
+import feature.inventory.ui.ItemPickupPopup;
 import feature.presentation.ShowImageUI;
 import feature.puzzle.PuzzleDialog;
 import feature.utils.Translator;
@@ -67,6 +68,7 @@ public class DialogFactory {
     register(DialogType.DefaultTypes.TEXT_KEYPAD, TextKeypadUI::build);
     register(DialogType.DefaultTypes.PAUSE_MENU, PauseDialog::build);
     register(DialogType.DefaultTypes.ACHIEVEMENT_POPUP, AchievementPopup::build);
+    register(DialogType.DefaultTypes.ITEM_PICKUP_POPUP, ItemPickupPopup::build);
     register(DialogType.DefaultTypes.MULTIPLE_CHOICE, MultipleChoiceDialog::build);
     register(DialogType.DefaultTypes.DIALOG_DIALOG, DialogDialog::build);
     register(DialogType.DefaultTypes.PUZZLE, PuzzleDialog::build);

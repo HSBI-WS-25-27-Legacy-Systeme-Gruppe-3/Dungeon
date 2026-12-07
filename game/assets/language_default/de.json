@@ -1,4 +1,10 @@
 {
+    "inventory": {
+        "pickup": {
+            "inventory_full": "Inventar voll",
+            "unknown_item": "Gegenstand"
+        }
+    },
     "dialog": {
         "ok_dialog": {
             "ok": "OK"
