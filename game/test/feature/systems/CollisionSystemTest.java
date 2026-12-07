@@ -435,6 +435,44 @@ public class CollisionSystemTest {
     cleanUpEnvironment();
   }
 
+  @Test
+  void notifiesBothEntitiesOnceWhenCollisionEnds() {
+    Entity first = prepareEntityWithPosition(new Point(0, 0));
+    Entity second = prepareEntityWithPosition(new Point(0.5f, 0));
+    SimpleCounter firstLeaves = new SimpleCounter();
+    SimpleCounter secondLeaves = new SimpleCounter();
+    CollideComponent firstCollider =
+        new CollideComponent(
+            Vector2.of(0, 0),
+            Vector2.of(1, 1),
+            CollideComponent.DEFAULT_COLLIDER,
+            (a, b, d) -> firstLeaves.inc());
+    CollideComponent secondCollider =
+        new CollideComponent(
+            Vector2.of(0, 0),
+            Vector2.of(1, 1),
+            CollideComponent.DEFAULT_COLLIDER,
+            (a, b, d) -> secondLeaves.inc());
+    secondCollider.staticCallback(entity -> false);
+    first.add(firstCollider);
+    second.add(secondCollider);
+    Game.add(first);
+    Game.add(second);
+
+    cs.execute();
+    assertEquals(0, firstLeaves.getCount());
+    assertEquals(0, secondLeaves.getCount());
+
+    second.fetch(PositionComponent.class).orElseThrow().position(new Point(3, 0));
+    cs.execute();
+    assertEquals(1, firstLeaves.getCount());
+    assertEquals(1, secondLeaves.getCount());
+
+    cs.execute();
+    assertEquals(1, firstLeaves.getCount());
+    assertEquals(1, secondLeaves.getCount());
+  }
+
   //  /**
   //   * Checks if two solid entities collide then the collision will be resolved by moving one of
   // them out.
