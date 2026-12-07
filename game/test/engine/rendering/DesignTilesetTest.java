@@ -27,8 +27,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
+import testingUtils.CleanGame;
 
 /** Atlas analysis through the public tileset-loading boundary. */
+@CleanGame
 class DesignTilesetTest {
   @Test
   void measuresOpaqueInsetsAndLeavesEnclosedTransparentHolesInsideTheWall() throws Exception {
@@ -79,7 +81,6 @@ class DesignTilesetTest {
     @SuppressWarnings("unchecked")
     Map<DesignLabel, DesignTileset> cache = (Map<DesignLabel, DesignTileset>) field.get(null);
     DesignTileset previous = cache.remove(DesignLabel.RAINBOW);
-    Files original = Gdx.files;
     Files files = mock(Files.class);
     FileHandle handle = mock(FileHandle.class);
     when(handle.exists()).thenReturn(optionalArt);
@@ -94,7 +95,6 @@ class DesignTilesetTest {
       Gdx.files = files;
       check.accept(DesignTileset.of(DesignLabel.RAINBOW));
     } finally {
-      Gdx.files = original;
       cache.remove(DesignLabel.RAINBOW);
       if (previous != null) cache.put(DesignLabel.RAINBOW, previous);
     }
