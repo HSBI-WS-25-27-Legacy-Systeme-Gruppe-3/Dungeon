@@ -28,12 +28,15 @@ class TrackingResetTest {
     set("outcome", Optional.of(PlayClock.Outcome.SUCCESS));
 
     reset.before();
-
-    assertNull(get("session"));
-    assertNull(get("clientRoomId"));
-    assertFalse((boolean) get("sessionStartAttempted"));
-    assertTrue((boolean) get("trackingAllowed"));
-    assertEquals(Optional.empty(), get("outcome"));
+    try {
+      assertNull(get("session"));
+      assertNull(get("clientRoomId"));
+      assertFalse((boolean) get("sessionStartAttempted"));
+      assertTrue((boolean) get("trackingAllowed"));
+      assertEquals(Optional.empty(), get("outcome"));
+    } finally {
+      reset.after();
+    }
   }
 
   @Test
