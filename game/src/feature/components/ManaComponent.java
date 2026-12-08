@@ -101,14 +101,14 @@ public class ManaComponent implements Component, BarDisplayable {
   }
 
   /**
-   * Consumes a given amount of mana if enough is available.
+   * Consumes a non-negative amount of mana if enough is available.
    *
    * @param amount the amount of mana to consume
-   * @return {@code true} if the mana was successfully consumed, {@code false} if there was not
-   *     enough mana
+   * @return {@code true} if successful, {@code false} if the amount is negative or not enough mana
+   *     is available
    */
   public boolean consume(float amount) {
-    if (amount <= currentAmount) {
+    if (amount >= 0 && amount <= currentAmount) {
       currentAmount -= amount;
       return true;
     }
