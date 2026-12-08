@@ -33,12 +33,12 @@ public class TileHeuristicTest {
 
   @Test
   void estimateStartNull() {
-    assertThrows(NullPointerException.class, () -> heuristic.estimate(null, goal));
+    assertThrows(IllegalArgumentException.class, () -> heuristic.estimate(null, goal));
   }
 
   @Test
   void estimateGoalNull() {
-    assertThrows(NullPointerException.class, () -> heuristic.estimate(start, null));
+    assertThrows(IllegalArgumentException.class, () -> heuristic.estimate(start, null));
   }
 
   @Test
