@@ -101,14 +101,14 @@ public class StaminaComponent implements Component, BarDisplayable {
   }
 
   /**
-   * Consumes a given amount of stamina if enough is available.
+   * Consumes a non-negative amount of stamina if enough is available.
    *
    * @param amount the amount of stamina to consume
-   * @return {@code true} if the stamina was successfully consumed, {@code false} if there was not
-   *     enough stamina
+   * @return {@code true} if successful, {@code false} if the amount is negative or not enough
+   *     stamina is available
    */
   public boolean consume(float amount) {
-    if (amount <= currentAmount) {
+    if (amount >= 0 && amount <= currentAmount) {
       currentAmount -= amount;
       return true;
     }
