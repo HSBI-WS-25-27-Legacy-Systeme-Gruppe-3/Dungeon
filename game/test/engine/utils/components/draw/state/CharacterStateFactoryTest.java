@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,12 +18,14 @@ import engine.utils.components.draw.animation.Animation;
 import engine.utils.components.draw.animation.AnimationConfig;
 import engine.utils.components.path.IPath;
 import engine.utils.components.path.SimpleIPath;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 class CharacterStateFactoryTest {
@@ -94,6 +98,31 @@ class CharacterStateFactoryTest {
   }
 
   @Test
+  void truncatesFractionalFramesPerSprite() {
+    Animation idle = animation();
+    idle.getConfig().framesPerSprite(9);
+    Animation run = withClone(idle);
+    run.getConfig().framesPerSprite(9);
+    spritesheet(Map.of("idle", idle));
+
+    CharacterStateFactory.createStateMachine(PATH, 2.0f);
+
+    assertEquals(4, run.getConfig().framesPerSprite());
+  }
+
+  @Test
+  void rejectsDerivedTimingBelowOneFrame() {
+    Animation idle = animation();
+    idle.getConfig().framesPerSprite(1);
+    Animation run = withClone(idle);
+    run.getConfig().framesPerSprite(1);
+    spritesheet(Map.of("idle", idle));
+
+    assertThrows(
+        IllegalArgumentException.class, () -> CharacterStateFactory.createStateMachine(PATH, 2.0f));
+  }
+
+  @Test
   void usesIdleAndRunAnimationsAsTheyAre() {
     Animation idle = animation();
     Animation run = animation();
@@ -111,10 +140,23 @@ class CharacterStateFactoryTest {
   void buildsDirectionalStatesFromFourIdleAnimations() {
     Map<String, Animation> map = new HashMap<>();
     Map<String, Animation> runs = new HashMap<>();
-    for (String side : List.of("down", "left", "up", "right")) {
+    List<String> sides = List.of("down", "left", "up", "right");
+    List<Integer> idleFrames = List.of(8, 10, 12, 14);
+    List<Integer> runFrames = List.of(4, 5, 6, 7);
+    Map<String, AnimationConfig> runConfigs = new HashMap<>();
+    List<Object> orderedMocks = new ArrayList<>();
+    for (int i = 0; i < sides.size(); i++) {
+      String side = sides.get(i);
       Animation idle = animation();
+      idle.getConfig().framesPerSprite(idleFrames.get(i));
       map.put("idle_" + side, idle);
-      runs.put(side, withClone(idle));
+      Animation run = withClone(idle);
+      AnimationConfig config = spy(new AnimationConfig().framesPerSprite(idleFrames.get(i)));
+      when(run.getConfig()).thenReturn(config);
+      runs.put(side, run);
+      runConfigs.put(side, config);
+      orderedMocks.add(idle);
+      orderedMocks.add(config);
     }
     spritesheet(map);
 
@@ -127,7 +169,17 @@ class CharacterStateFactoryTest {
     assertSame(runs.get("left"), run.leftAnimation());
     assertSame(runs.get("up"), run.upAnimation());
     assertSame(runs.get("right"), run.rightAnimation());
-    runs.values().forEach(a -> assertEquals(5, a.getConfig().framesPerSprite()));
+    InOrder order = inOrder(orderedMocks.toArray());
+    for (String side : sides) {
+      order.verify(map.get("idle_" + side)).clone();
+    }
+    for (int i = 0; i < sides.size(); i++) {
+      String side = sides.get(i);
+      order.verify(runConfigs.get(side)).framesPerSprite(runFrames.get(i));
+      assertEquals(runFrames.get(i).intValue(), runs.get(side).getConfig().framesPerSprite());
+      assertEquals(
+          idleFrames.get(i).intValue(), map.get("idle_" + side).getConfig().framesPerSprite());
+    }
   }
 
   @Test
