@@ -12,10 +12,8 @@ import engine.Game;
 import engine.components.PlayerComponent;
 import engine.components.PositionComponent;
 import engine.level.DungeonLevel;
-import engine.level.elements.ILevel;
 import engine.level.utils.DesignLabel;
 import engine.level.utils.LevelElement;
-import engine.resources.Resources;
 import engine.systems.LevelSystem;
 import engine.utils.IVoidFunction;
 import engine.utils.Point;
@@ -37,8 +35,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
+import testingUtils.CleanGame;
 
 /** Tests for {@link DungeonLoader} class. */
+@CleanGame
 public class DungeonLoaderTest {
 
   // levels:
@@ -74,9 +74,6 @@ public class DungeonLoaderTest {
               }
               return invocation.callRealMethod();
             });
-    Game.removeAllEntities();
-    Game.removeAllSystems();
-    Resources.remove(ILevel.class);
     Game.add(new LevelSystem());
     player = new Entity();
     player.add(new PositionComponent(0, 0));
@@ -87,7 +84,6 @@ public class DungeonLoaderTest {
     originalLevels = new HashMap<>(levels);
     levels.clear();
     originalAfterAllLevels = (IVoidFunction) staticField("afterAllLevels").get(null);
-    DungeonLoader.clearLevelOrder();
     DungeonLoader.afterAllLevels(() -> afterAllLevelsCalls++);
 
     levels.put(
@@ -114,11 +110,7 @@ public class DungeonLoaderTest {
     }
     levels.clear();
     levels.putAll(originalLevels);
-    DungeonLoader.clearLevelOrder();
     DungeonLoader.afterAllLevels(originalAfterAllLevels);
-    Game.removeAllEntities();
-    Game.removeAllSystems();
-    Resources.remove(ILevel.class);
     if (failure != null) throw failure;
   }
 

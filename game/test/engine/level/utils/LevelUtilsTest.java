@@ -28,7 +28,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,8 +35,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import testingUtils.CleanGame;
 
 /** Tests for {@link LevelUtils} class. */
+@CleanGame
 public class LevelUtilsTest {
 
   // default layout:
@@ -52,19 +53,9 @@ public class LevelUtilsTest {
 
   @BeforeEach
   void setup() {
-    Game.removeAllEntities();
-    Game.removeAllSystems();
-    Resources.remove(ILevel.class);
     Game.add(new LevelSystem());
     level = level("WWWWWWW", "WFFFWFW", "WFEFWHW", "WFFFWDW", "WWWWWWW");
     Game.currentLevel(level);
-  }
-
-  @AfterEach
-  void cleanup() {
-    Game.removeAllEntities();
-    Game.removeAllSystems();
-    Resources.remove(ILevel.class);
   }
 
   private static DungeonLevel level(String... rows) {

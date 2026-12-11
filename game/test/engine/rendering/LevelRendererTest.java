@@ -34,8 +34,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import testingUtils.CleanGame;
 
 /** Wall connectivity and separation of the floor and wall drawing passes. */
+@CleanGame
 class LevelRendererTest {
   // Clockwise bits: N, NE, E, SE, S, SW, W, NW; north is positive world y.
   private static final int[][] OFFSETS = {
