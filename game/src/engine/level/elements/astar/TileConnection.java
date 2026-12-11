@@ -43,8 +43,21 @@ public class TileConnection implements Connection<Tile> {
 
   @Override
   public boolean equals(Object obj) {
-    return obj.getClass() == TileConnection.class
-        && ((TileConnection) obj).from == from
-        && ((TileConnection) obj).to == to;
+    if (this == obj) {
+      return true;
+    }
+
+    if (obj == null || getClass() != obj.getClass()) {
+      return false;
+    }
+
+    TileConnection other = (TileConnection) obj;
+
+    return from == other.from && to == other.to;
+  }
+
+  @Override
+  public int hashCode() {
+    return 31 * System.identityHashCode(from) + System.identityHashCode(to);
   }
 }
