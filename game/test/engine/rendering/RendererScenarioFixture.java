@@ -49,6 +49,9 @@ import org.mockito.MockedStatic;
 
 /**
  * Isolated asset and graphics boundaries for rendering scenarios; production algorithms stay real.
+ *
+ * <p>{@link #run} replaces {@code Gdx.graphics}, {@code Gdx.files} and {@code Gdx.gl} and does not
+ * restore them. Test classes that use this fixture therefore need {@link testingUtils.CleanGame}.
  */
 final class RendererScenarioFixture {
   private static final Method BEGIN_FRAME = findBeginFrame();
@@ -128,9 +131,6 @@ final class RendererScenarioFixture {
 
   static RendererScenarioFixture run(
       boolean variants, boolean reduced, Consumer<RendererScenarioFixture> check) {
-    Graphics originalGraphics = Gdx.graphics;
-    Files originalFiles = Gdx.files;
-    GL20 originalGl = Gdx.gl;
     boolean originalPedantic = ShaderProgram.pedantic;
     RendererScenarioFixture fixture = new RendererScenarioFixture(variants);
     when(fixture.graphics.getBackBufferScale()).thenReturn(1f);
@@ -226,9 +226,6 @@ final class RendererScenarioFixture {
         fixture.renderer.dispose();
       }
     } finally {
-      Gdx.graphics = originalGraphics;
-      Gdx.files = originalFiles;
-      Gdx.gl = originalGl;
       ShaderProgram.pedantic = originalPedantic;
     }
     return fixture;

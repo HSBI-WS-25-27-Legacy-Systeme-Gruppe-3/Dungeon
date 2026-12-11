@@ -22,13 +22,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import testingUtils.CleanGame;
 
 /** Tests for {@link LevelParser} class. */
+@CleanGame
 public class LevelParserTest {
 
   // default layout:
@@ -74,11 +75,6 @@ public class LevelParserTest {
         "prefabs": []
       }
       """;
-
-  @AfterEach
-  void cleanup() {
-    DungeonLoader.clearLevelOrder();
-  }
 
   private static DungeonLevel parse(String levelData) {
     return LevelParser.parseLevel(new BufferedReader(new StringReader(levelData)), LEVEL_NAME);
