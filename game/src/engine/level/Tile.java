@@ -11,6 +11,7 @@ import engine.utils.Direction;
 import engine.utils.Point;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A Tile is a field of the level.
@@ -256,6 +257,42 @@ public abstract class Tile {
    */
   public int tintColor() {
     return this.tintColor;
+  }
+
+  /**
+   * Compares cells by their concrete tile class, coordinates and owning level instance.
+   *
+   * <p>Two unbound tiles are equal if their concrete classes and coordinates match. An unbound tile
+   * is never equal to a tile assigned to a level. Appearance, accessibility and pathfinding
+   * metadata do not affect equality.
+   *
+   * <p>Assigning or changing the level can change equality. Complete level assignment before
+   * storing distinct tile instances together in collections that rely on equality.
+   *
+   * @param obj the object to compare with this tile
+   * @return true if both objects represent the same cell and concrete tile type
+   */
+  @Override
+  public boolean equals(Object obj) {
+    if (this == obj) return true;
+    if (obj == null || getClass() != obj.getClass()) return false;
+    Tile other = (Tile) obj;
+    return level == other.level && Objects.equals(globalPosition, other.globalPosition);
+  }
+
+  /**
+   * Returns a hash based on the concrete tile class and immutable coordinates.
+   *
+   * <p>The mutable level reference is deliberately excluded so assigning the level during
+   * initialization does not invalidate existing hash collection entries. Cells at the same position
+   * in different levels can share a hash while remaining unequal.
+   *
+   * @return the stable hash code of this tile
+   * @see #equals(Object)
+   */
+  @Override
+  public int hashCode() {
+    return Objects.hash(getClass(), globalPosition);
   }
 
   @Override
