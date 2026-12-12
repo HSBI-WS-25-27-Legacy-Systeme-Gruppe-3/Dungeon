@@ -18,6 +18,7 @@ import engine.utils.EntitySystemMapper;
 import engine.utils.logging.DungeonLogger;
 import feature.achievements.AchievementPopupSystem;
 import feature.interaction.InteractionFeedbackSystem;
+import feature.inventory.ui.ItemPickupPopupSystem;
 import feature.questlog.QuestLogSyncSystem;
 import feature.shader.ShaderSyncSystem;
 import feature.shader.ShaderSystem;
@@ -73,6 +74,7 @@ public final class ECSManagement {
     new InteractionFeedbackSystem(),
     new QuestLogSyncSystem(),
     new AchievementPopupSystem(),
+    new ItemPickupPopupSystem(),
     HudSystem.getInstance()
   };
 

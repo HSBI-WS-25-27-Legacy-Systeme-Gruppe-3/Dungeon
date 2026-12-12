@@ -23,6 +23,7 @@ import feature.inventory.items.ItemResourceEgg;
 import feature.inventory.items.ItemResourceMushroomRed;
 import feature.inventory.items.ItemWoodenArrow;
 import feature.inventory.items.ItemWoodenBow;
+import feature.inventory.ui.ItemPickupPopup;
 import feature.tasks.AnswerItem;
 import java.util.HashMap;
 import java.util.Map;
@@ -431,6 +432,9 @@ public class Item {
   /**
    * Called when an item should be collected.
    *
+   * <p>Player collectors receive passive feedback about the amount actually transferred. If only
+   * part of a stack fits, the remainder stays in the world and this method returns false.
+   *
    * @param itemEntity The entity that represents the item in the world.
    * @param collector The entity who collects the item. (Most likely the player)
    * @return Whether the item was collected successfully.
@@ -440,11 +444,15 @@ public class Item {
         .fetch(InventoryComponent.class)
         .map(
             inventoryComponent -> {
-              if (inventoryComponent.add(this)) {
+              int offeredAmount = stackSize();
+              boolean collected = inventoryComponent.add(this);
+              if (collected) {
                 Game.remove(itemEntity);
-                return true;
               }
-              return false;
+              int collectedAmount = collected ? offeredAmount : offeredAmount - stackSize();
+              ItemPickupPopup.show(
+                  collector, displayName, inventoryAnimation, collectedAmount, !collected);
+              return collected;
             })
         .orElse(false);
   }

@@ -323,13 +323,7 @@ public final class DungeonLogger {
   // ===== Internal logging methods =====
 
   private void log(DungeonLogLevel level, String msg) {
-    if (!baseLogger.isLoggable(level.toJulLevel())) {
-      return;
-    }
-    LogRecord logRecord = new LogRecord(level.toJulLevel(), msg);
-    logRecord.setLoggerName(baseLogger.getName());
-    logRecord.setSourceClassName(className);
-    baseLogger.log(logRecord);
+    log(level, msg, (Throwable) null);
   }
 
   private void log(DungeonLogLevel level, String msg, Throwable throwable) {
