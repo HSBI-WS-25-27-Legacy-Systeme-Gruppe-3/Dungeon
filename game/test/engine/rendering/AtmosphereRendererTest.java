@@ -55,8 +55,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import testingUtils.CleanGame;
 
 /** Visibility and contact-shadow behaviour without shader or framebuffer creation. */
+@CleanGame
 class AtmosphereRendererTest {
   @Test
   void hiddenAreasExtinguishLightsFlamesAndTrailsAndDistantEntitiesAreCulled()
