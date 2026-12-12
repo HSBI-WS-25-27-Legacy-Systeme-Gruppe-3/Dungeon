@@ -6,12 +6,13 @@ import engine.Entity;
 import engine.Game;
 import engine.components.PositionComponent;
 import engine.utils.Point;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import testingUtils.CleanGame;
 import testingUtils.TestLevels;
 
 /** Tests for the {@link PositionSystem} class. */
+@CleanGame
 public class PositionSystemTest {
 
   private PositionSystem system;
@@ -28,14 +29,6 @@ public class PositionSystemTest {
     Entity entity = new Entity();
     Game.add(entity);
     entity.add(pc);
-  }
-
-  /** Cleanup after each test. */
-  @AfterEach
-  public void cleanup() {
-    TestLevels.unload();
-    Game.removeAllSystems();
-    Game.removeAllEntities();
   }
 
   /** Test that the position is set to a free tile if the position is illegal. */
