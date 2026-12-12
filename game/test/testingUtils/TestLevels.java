@@ -17,7 +17,8 @@ import java.util.List;
  * Loads fixed levels for tests, so tests do not have to build their level themselves.
  *
  * <p>Available levels in {@code test_assets/testlevels/}: {@code empty_room}, {@code obstacle_room}
- * and {@code exit_room}. Call {@link #unload()} after each test.
+ * and {@code exit_room}. Use {@link CleanGame} on the test class or call {@link #unload()} after
+ * each test, so the next test starts without a level.
  */
 public final class TestLevels {
 

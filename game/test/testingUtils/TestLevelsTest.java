@@ -9,15 +9,10 @@ import engine.Game;
 import engine.level.DungeonLevel;
 import engine.level.utils.Coordinate;
 import engine.level.utils.LevelElement;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+@CleanGame
 class TestLevelsTest {
-
-  @AfterEach
-  void unloadLevel() {
-    TestLevels.unload();
-  }
 
   private static LevelElement elementAt(DungeonLevel level, int x, int y) {
     return level.tileAt(new Coordinate(x, y)).orElseThrow().levelElement();
