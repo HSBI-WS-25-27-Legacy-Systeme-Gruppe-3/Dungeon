@@ -32,7 +32,7 @@ public interface IHealthObserver {
    * </ul>
    */
   enum HealthEvent {
-    /** Represents a damage event. */
+    /** Sent when damage processing leaves the entity with fewer health points than before. */
     DAMAGE,
     /** Represents a death event. */
     DEATH
