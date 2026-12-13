@@ -1053,7 +1053,9 @@ public final class Tracking {
   }
 
   private static Optional<TrackingConfig> startConfig() {
-    if (!trackingAllowed) return Optional.empty();
+    if (!trackingAllowed || Boolean.getBoolean("dungeon.tracking.disableSessionStart")) {
+      return Optional.empty();
+    }
     try {
       return config();
     } catch (RuntimeException exception) {
