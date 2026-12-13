@@ -5,12 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import engine.Game;
 import engine.time.PlayClock;
 import engine.tracking.Tracking;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 class TrackingResetTest {
@@ -18,6 +21,29 @@ class TrackingResetTest {
   private static final String OUTBOX_PROPERTY = "dungeon.tracking.outbox";
 
   private final TrackingReset reset = new TrackingReset();
+
+  @Test
+  void blocksSessionStartEvenWhenTheTestConfiguresARoom() throws Exception {
+    String property = "dungeon.tracking.disableSessionStart";
+    String previousValue = System.getProperty(property);
+    reset.before();
+    try (MockedStatic<Game> game = Mockito.mockStatic(Game.class)) {
+      game.when(Game::isSingleplayer).thenReturn(true);
+      Tracking.configureRoom("tracking-reset-test", Optional.empty(), true);
+
+      Method start = Tracking.class.getDeclaredMethod("startSingleplayerSession", int.class);
+      start.setAccessible(true);
+      start.invoke(null, 0);
+
+      assertTrue((boolean) get("sessionStartAttempted"));
+      assertNull(get("session"));
+    } finally {
+      reset.after();
+      set("explicitConfig", null);
+      set("sessionStartAttempted", false);
+    }
+    assertEquals(previousValue, System.getProperty(property));
+  }
 
   @Test
   void clearsSessionOutcomeAndRoom() throws Exception {
@@ -47,14 +73,16 @@ class TrackingResetTest {
 
       reset.before();
 
-      String outbox = System.getProperty(OUTBOX_PROPERTY);
-      assertTrue(outbox != null, "Ablageordner muss gesetzt sein");
-      Path tmp = Path.of(System.getProperty("java.io.tmpdir"));
-      assertTrue(
-          Path.of(outbox).startsWith(tmp),
-          "Ablageordner muss im temporären Verzeichnis liegen, war: " + outbox);
-
-      reset.after();
+      try {
+        String outbox = System.getProperty(OUTBOX_PROPERTY);
+        assertTrue(outbox != null, "Ablageordner muss gesetzt sein");
+        Path tmp = Path.of(System.getProperty("java.io.tmpdir"));
+        assertTrue(
+            Path.of(outbox).startsWith(tmp),
+            "Ablageordner muss im temporären Verzeichnis liegen, war: " + outbox);
+      } finally {
+        reset.after();
+      }
       assertNull(System.getProperty(OUTBOX_PROPERTY));
     } finally {
       if (previous == null) {
