@@ -133,7 +133,7 @@ public class MeleeAttackSkill extends Skill {
                             .ifPresent(
                                 healthComponent -> {
                                   healthComponent.receiveHit(
-                                      new Damage(damage, damageType, attack));
+                                      new Damage(damage, damageType, caster));
                                 });
                       },
                       CollideComponent.DEFAULT_COLLIDER);
