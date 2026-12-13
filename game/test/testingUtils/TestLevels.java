@@ -1,10 +1,13 @@
 package testingUtils;
 
+import engine.Game;
 import engine.level.DungeonLevel;
+import engine.level.loader.DungeonLoader;
 import engine.level.loader.LevelParser;
 import engine.level.loader.parsers.V2FormatParser;
 import engine.level.utils.DesignLabel;
 import engine.systems.LevelSystem;
+import engine.utils.Tuple;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,7 +41,7 @@ public final class TestLevels {
     }
     try (BufferedReader reader =
         new BufferedReader(new InputStreamReader(file, StandardCharsets.UTF_8))) {
-      return makeCurrent(LevelParser.parseLevel(reader, name));
+      return makeCurrent(name, LevelParser.parseLevel(reader, name));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
@@ -55,17 +58,24 @@ public final class TestLevels {
    */
   public static DungeonLevel fromAscii(String... rows) {
     return makeCurrent(
+        "ascii",
         new DungeonLevel(V2FormatParser.loadLevelLayout(List.of(rows)), DesignLabel.DEFAULT));
   }
 
   /** Removes the current level, so the next test starts without one. */
   public static void unload() {
     new LevelSystem().loadLevel(null);
+    DungeonLoader.clearLevelOrder();
   }
 
-  private static DungeonLevel makeCurrent(DungeonLevel level) {
-    // LevelSystem stores the current level globally, so no LevelSystem has to be added to the game
-    new LevelSystem().loadLevel(level);
+  private static DungeonLevel makeCurrent(String name, DungeonLevel level) {
+    if (!Game.systems().containsKey(LevelSystem.class)) {
+      Game.add(new LevelSystem());
+    }
+    if (!DungeonLoader.levelOrder().contains(name)) {
+      DungeonLoader.addLevel(Tuple.of(name, DungeonLevel.class));
+    }
+    DungeonLoader.loadInMemoryLevel(name, level);
     return level;
   }
 }

@@ -4,11 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import engine.Game;
 import engine.level.DungeonLevel;
+import engine.level.loader.DungeonLoader;
 import engine.level.utils.Coordinate;
 import engine.level.utils.LevelElement;
+import engine.systems.LevelSystem;
+import engine.utils.IVoidFunction;
 import org.junit.jupiter.api.Test;
 
 @CleanGame
@@ -62,5 +67,23 @@ class TestLevelsTest {
     TestLevels.load("empty_room");
     TestLevels.unload();
     assertTrue(Game.currentLevel().isEmpty());
+    assertTrue(DungeonLoader.levelOrder().isEmpty());
+  }
+
+  @Test
+  void loaderPointsToTheLastLoadedLevel() {
+    TestLevels.load("exit_room");
+    TestLevels.load("empty_room");
+    assertEquals("empty_room", DungeonLoader.currentLevel());
+  }
+
+  @Test
+  void callbackOfRegisteredLevelSystemRuns() {
+    IVoidFunction onLevelLoad = mock(IVoidFunction.class);
+    LevelSystem system = new LevelSystem();
+    system.onLevelLoad(onLevelLoad);
+    Game.add(system);
+    TestLevels.load("empty_room");
+    verify(onLevelLoad).execute();
   }
 }
