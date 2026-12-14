@@ -38,7 +38,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import testingUtils.CleanGame;
 
+@CleanGame
 class JoystickSystemTest {
 
   private JoystickSystem joystickSystem;
@@ -111,9 +113,6 @@ class JoystickSystemTest {
     movementMock.close();
     cursorMock.close();
     heroMock.close();
-
-    Gdx.input = null;
-    Gdx.graphics = null;
   }
 
   // =====================================================
@@ -122,6 +121,16 @@ class JoystickSystemTest {
 
   private void execute() {
     joystickSystem.execute();
+  }
+
+  @Test
+  void shouldIgnoreInputWhenNoControllerIsConnected() {
+    controllersMock.when(Controllers::getControllers).thenReturn(new Array<>());
+
+    execute();
+
+    movementMock.verifyNoInteractions();
+    verifyNoInteractions(input, inputProcessor);
   }
 
   private void neutralizeController() {
@@ -499,6 +508,17 @@ class JoystickSystemTest {
     execute();
 
     verify(input).setCursorPosition(anyInt(), anyInt());
+  }
+
+  @Test
+  void shouldClampCursorToTheWindowRightEdge() {
+    neutralizeController();
+    when(input.getX()).thenReturn(1918);
+    when(controller.getAxis(JoystickConfig.AXIS_RIGHT_X)).thenReturn(1f);
+
+    execute();
+
+    verify(input).setCursorPosition(1919, 100);
   }
 
   @Test

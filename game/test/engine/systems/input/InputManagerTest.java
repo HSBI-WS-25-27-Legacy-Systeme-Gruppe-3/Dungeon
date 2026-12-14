@@ -3,28 +3,36 @@ package engine.systems.input;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputProcessor;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.utils.TimeUtils;
 import engine.Game;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import testingUtils.CleanGame;
 
+@CleanGame
 class InputManagerTest {
 
   private Input input;
   private InputProcessor processor;
   private MockedStatic<Game> mockedGame;
+  private MockedStatic<TimeUtils> clock;
+  private long nowMs = 1000;
 
   @BeforeEach
   void setUp() {
@@ -34,6 +42,8 @@ class InputManagerTest {
     // Directly assign the mocked libGDX input.
     Gdx.input = input;
 
+    clock = mockStatic(TimeUtils.class, CALLS_REAL_METHODS);
+    clock.when(TimeUtils::millis).thenAnswer(invocation -> nowMs);
     mockedGame = mockStatic(Game.class);
     mockedGame.when(Game::stage).thenReturn(Optional.empty());
 
@@ -47,9 +57,8 @@ class InputManagerTest {
   void tearDown() {
     InputManager.reset();
 
-    Gdx.input = null;
-
     mockedGame.close();
+    clock.close();
   }
 
   private InputProcessor captureWrapper() {
@@ -166,7 +175,7 @@ class InputManagerTest {
     Stage stage = mock(Stage.class);
 
     mockedGame.when(Game::stage).thenReturn(Optional.of(stage));
-    when(stage.getKeyboardFocus()).thenReturn(mock(com.badlogic.gdx.scenes.scene2d.Actor.class));
+    when(stage.getKeyboardFocus()).thenReturn(mock(Actor.class));
 
     InputManager.reset();
     InputManager.init();
@@ -180,11 +189,30 @@ class InputManagerTest {
   }
 
   @Test
+  void keyboardFocusShouldIgnoreLeftAndRightButtonPresses() {
+    Stage stage = mock(Stage.class);
+    when(stage.getKeyboardFocus()).thenReturn(mock(Actor.class));
+    mockedGame.when(Game::stage).thenReturn(Optional.of(stage));
+    InputProcessor wrapper = captureWrapper();
+
+    wrapper.touchDown(100, 100, 0, Input.Buttons.LEFT);
+    wrapper.touchDown(100, 100, 0, Input.Buttons.RIGHT);
+    assertFalse(InputManager.isButtonJustPressed(Input.Buttons.LEFT));
+    assertFalse(InputManager.isButtonJustPressed(Input.Buttons.RIGHT));
+
+    InputManager.update();
+    assertFalse(InputManager.isButtonPressed(Input.Buttons.LEFT));
+    assertFalse(InputManager.isButtonPressed(Input.Buttons.RIGHT));
+    verify(processor).touchDown(100, 100, 0, Input.Buttons.LEFT);
+    verify(processor).touchDown(100, 100, 0, Input.Buttons.RIGHT);
+  }
+
+  @Test
   void escapeShouldWorkEvenWhenKeyboardFocusIsActive() {
     Stage stage = mock(Stage.class);
 
     mockedGame.when(Game::stage).thenReturn(Optional.of(stage));
-    when(stage.getKeyboardFocus()).thenReturn(mock(com.badlogic.gdx.scenes.scene2d.Actor.class));
+    when(stage.getKeyboardFocus()).thenReturn(mock(Actor.class));
 
     InputManager.reset();
     InputManager.init();
@@ -223,7 +251,7 @@ class InputManagerTest {
   }
 
   @Test
-  void doubleTapShouldBeDetectedWithinDefaultInterval() throws InterruptedException {
+  void doubleTapShouldBeDetectedWithinDefaultInterval() {
 
     InputProcessor wrapper = captureWrapper();
 
@@ -232,7 +260,7 @@ class InputManagerTest {
 
     InputManager.update();
 
-    Thread.sleep(50);
+    nowMs += 50;
 
     wrapper.keyDown(Input.Keys.A);
 
@@ -240,7 +268,7 @@ class InputManagerTest {
   }
 
   @Test
-  void doubleTapShouldRespectCustomInterval() throws InterruptedException {
+  void doubleTapShouldRespectCustomInterval() {
 
     InputProcessor wrapper = captureWrapper();
 
@@ -249,7 +277,7 @@ class InputManagerTest {
 
     InputManager.update();
 
-    Thread.sleep(50);
+    nowMs += 50;
 
     wrapper.keyDown(Input.Keys.A);
 
@@ -267,7 +295,7 @@ class InputManagerTest {
   }
 
   @Test
-  void buttonDoubleTapShouldBeDetected() throws InterruptedException {
+  void buttonDoubleTapShouldBeDetected() {
 
     InputProcessor wrapper = captureWrapper();
 
@@ -276,7 +304,7 @@ class InputManagerTest {
 
     InputManager.update();
 
-    Thread.sleep(50);
+    nowMs += 50;
 
     wrapper.touchDown(100, 100, 0, Input.Buttons.LEFT);
 
@@ -288,12 +316,16 @@ class InputManagerTest {
   // ---------------------------------------------------------
 
   @Test
-  void heldKeyShouldReturnFalseBeforeDuration() {
+  void heldKeyShouldBecomeHeldAtTheThreshold() {
     InputProcessor wrapper = captureWrapper();
 
     wrapper.keyDown(Input.Keys.A);
 
+    nowMs += 999;
     assertFalse(InputManager.isKeyHeld(Input.Keys.A, 1000));
+
+    nowMs++;
+    assertTrue(InputManager.isKeyHeld(Input.Keys.A, 1000));
   }
 
   @Test
@@ -402,6 +434,19 @@ class InputManagerTest {
   }
 
   @Test
+  void secondInitShouldWrapTheExistingInputManager() {
+    InputProcessor firstWrapper = captureWrapper();
+    when(input.getInputProcessor()).thenReturn(firstWrapper);
+    InputManager.init();
+
+    captureWrapper().keyDown(Input.Keys.A);
+
+    clock.verify(TimeUtils::millis, times(2));
+    verify(processor).keyDown(Input.Keys.A);
+    assertTrue(InputManager.isKeyJustPressed(Input.Keys.A));
+  }
+
+  @Test
   void eventsShouldReturnFalseWhenPreviousProcessorReturnsFalse() {
     InputProcessor wrapper = captureWrapper();
 
@@ -415,8 +460,12 @@ class InputManagerTest {
     InputProcessor wrapper = captureWrapper();
 
     wrapper.keyDown(Input.Keys.A);
-    wrapper.keyDown(Input.Keys.A);
+    InputManager.update();
 
-    assertTrue(InputManager.isKeyPressed(Input.Keys.A));
+    nowMs += 50;
+    wrapper.keyDown(Input.Keys.A);
+    nowMs += 50;
+
+    assertTrue(InputManager.isKeyHeld(Input.Keys.A, 100));
   }
 }
