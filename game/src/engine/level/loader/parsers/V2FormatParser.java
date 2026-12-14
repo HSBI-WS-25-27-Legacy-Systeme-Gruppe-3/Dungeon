@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -103,17 +104,7 @@ public class V2FormatParser extends LevelFormatParser {
       String[] parts = entry.split(":"); // Split by colon
       if (parts.length == 2) {
         String name = parts[0].trim();
-        String[] coordinates = parts[1].split(","); // Split coordinates
-
-        if (coordinates.length == 2) {
-          try {
-            float x = Float.parseFloat(coordinates[0].trim());
-            float y = Float.parseFloat(coordinates[1].trim());
-            pointsMap.put(name, new Point(x, y));
-          } catch (NumberFormatException e) {
-            System.err.println("Invalid number format in entry: " + entry);
-          }
-        }
+        parseCoordinates(parts[1], entry).ifPresent(point -> pointsMap.put(name, point));
       }
     }
     return pointsMap;
@@ -136,18 +127,25 @@ public class V2FormatParser extends LevelFormatParser {
 
     String[] entries = input.split(";");
     for (String entry : entries) {
-      String[] coordinates = entry.split(",");
-      if (coordinates.length == 2) {
-        try {
-          float x = Float.parseFloat(coordinates[0].trim());
-          float y = Float.parseFloat(coordinates[1].trim());
-          startTiles.add(new Point(x, y));
-        } catch (NumberFormatException e) {
-          System.err.println("Invalid number format in entry: " + entry);
-        }
-      }
+      parseCoordinates(entry, entry).ifPresent(startTiles::add);
     }
     return startTiles;
+  }
+
+  private static Optional<Point> parseCoordinates(String coordinateText, String entry) {
+    String[] coordinates = coordinateText.split(",");
+    if (coordinates.length != 2) {
+      return Optional.empty();
+    }
+
+    try {
+      float x = Float.parseFloat(coordinates[0].trim());
+      float y = Float.parseFloat(coordinates[1].trim());
+      return Optional.of(new Point(x, y));
+    } catch (NumberFormatException e) {
+      System.err.println("Invalid number format in entry: " + entry);
+      return Optional.empty();
+    }
   }
 
   /**

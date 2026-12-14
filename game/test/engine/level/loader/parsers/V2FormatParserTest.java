@@ -14,13 +14,18 @@ import engine.utils.Point;
 import engine.utils.Tuple;
 import feature.entities.deco.Deco;
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 
 /** Tests for {@link V2FormatParser} class. */
+@Isolated("Temporarily redirects System.err to verify coordinate error messages")
 public class V2FormatParserTest {
 
   // default layout:
@@ -178,6 +183,54 @@ public class V2FormatParserTest {
     assertEquals(1, level.decorations().size());
     assertEquals(Deco.SoulweaverWorkbench, level.decorations().getFirst().a());
     assertEquals(new Point(1.5f, 1.5f), level.decorations().getFirst().b());
+  }
+
+  @Test
+  void parseLevelTrimsCoordinateWhitespace() throws Exception {
+    DungeonLevel level =
+        parse(
+            LEVEL
+                .replace("1,1;2,1", "1 , 1 ; 2 , 1")
+                .replace("spawn:2.5,1.5;boss:1,2", "spawn : 2.5 , 1.5 ; boss : 1 , 2"));
+
+    assertEquals(
+        List.of(new Coordinate(1, 1), new Coordinate(2, 1)),
+        level.startTiles().stream().map(Tile::coordinate).toList());
+    assertEquals(
+        Map.of("spawn", new Point(2.5f, 1.5f), "boss", new Point(1, 2)), level.namedPoints());
+  }
+
+  @Test
+  void parseLevelSkipsEntriesWithTooManyCoordinates() throws Exception {
+    DungeonLevel level =
+        parse(
+            LEVEL
+                .replace("1,1;2,1", "1,1,3;2,1")
+                .replace("spawn:2.5,1.5;boss:1,2", "spawn:1,2,3;boss:1,2"));
+
+    assertEquals(1, level.startTiles().size());
+    assertEquals(new Coordinate(2, 1), level.startTiles().getFirst().coordinate());
+    assertEquals(Map.of("boss", new Point(1, 2)), level.namedPoints());
+  }
+
+  @Test
+  void parseLevelReportsCompleteInvalidCoordinateEntry() throws Exception {
+    String levelData =
+        LEVEL.replace("1,1;2,1", "x,y;1,1").replace("spawn:2.5,1.5;boss:1,2", "spawn:a,b;boss:1,2");
+    ByteArrayOutputStream errors = new ByteArrayOutputStream();
+    PrintStream originalErr = System.err;
+    try (PrintStream capturedErr = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
+      try {
+        System.setErr(capturedErr);
+        parse(levelData);
+      } finally {
+        System.setErr(originalErr);
+      }
+    }
+
+    List<String> messages = errors.toString(StandardCharsets.UTF_8).lines().toList();
+    assertTrue(messages.contains("Invalid number format in entry: x,y"));
+    assertTrue(messages.contains("Invalid number format in entry: spawn:a,b"));
   }
 
   @Test
