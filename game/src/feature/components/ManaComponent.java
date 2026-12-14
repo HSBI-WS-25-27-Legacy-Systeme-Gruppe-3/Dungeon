@@ -6,142 +6,116 @@ import engine.Component;
 /**
  * A component representing a mana pool for an entity.
  *
- * <p>This component stores and manages mana values, including the maximum amount, current amount,
- * and the mana restoration rate per second. It provides methods for consuming, restoring, and
- * modifying mana.
+ * <p>Delegates resource management to a ResourcePool while providing mana-specific display
+ * properties.
  */
 public class ManaComponent implements Component, BarDisplayable {
 
   private static final Color BAR_COLOR = new Color(0.24f, 0.5f, 1f, 1f);
 
-  /** The maximum amount of mana the entity can have. */
-  private float maxAmount;
-
-  /** The current amount of mana available to the entity. */
-  private float currentAmount;
-
-  /** The mana restored per second. */
-  private float restorePerSecond;
+  /** The resource pool managing mana values. */
+  private final ResourcePool resourcePool;
 
   /**
-   * Creates a new {@code ManaComponent} with the given maximum mana, initial mana, and mana
-   * restoration rate.
+   * Creates a new mana component.
    *
    * @param maxAmount the maximum mana capacity
-   * @param currentAmount the initial mana amount (capped at {@code maxAmount})
-   * @param restorePerSecond the amount of mana restored per second
+   * @param currentAmount the initial mana amount
+   * @param restorePerSecond the mana restored per second
    */
   public ManaComponent(float maxAmount, float currentAmount, float restorePerSecond) {
-    this.maxAmount = maxAmount;
-    this.currentAmount = Math.min(currentAmount, maxAmount);
-    this.restorePerSecond = restorePerSecond;
+    this.resourcePool = new ResourcePool(maxAmount, currentAmount, restorePerSecond);
   }
 
   /**
    * Returns the maximum mana capacity.
    *
-   * @return the maximum amount of mana
+   * @return the maximum mana amount
    */
   public float maxAmount() {
-    return maxAmount;
+    return resourcePool.maxAmount();
   }
 
   /**
    * Returns the current mana amount.
    *
-   * @return the current mana value
+   * @return the available mana
    */
   public float currentAmount() {
-    return currentAmount;
+    return resourcePool.currentAmount();
   }
 
   /**
-   * Sets a new maximum mana capacity.
+   * Sets the maximum mana capacity and caps the current amount.
    *
-   * <p>If the current mana exceeds the new maximum, it will be reduced to match the maximum.
-   *
-   * @param maxAmount the new maximum mana
+   * @param maxAmount the new maximum amount
    */
   public void maxAmount(float maxAmount) {
-    this.maxAmount = maxAmount;
-    if (currentAmount > maxAmount) {
-      currentAmount = maxAmount;
-    }
+    resourcePool.maxAmount(maxAmount);
   }
 
   /**
-   * Sets the current mana amount.
+   * Sets the current mana amount without exceeding the maximum.
    *
-   * <p>The value is capped so that it does not exceed the maximum mana.
-   *
-   * @param currentAmount the new current mana
+   * @param currentAmount the new current amount
    */
   public void currentAmount(float currentAmount) {
-    this.currentAmount = Math.min(currentAmount, maxAmount);
+    resourcePool.currentAmount(currentAmount);
   }
 
   /**
-   * Increases the maximum mana capacity by the given amount.
+   * Increases the maximum mana capacity.
    *
    * @param amount the amount to increase
    */
   public void increaseMaxAmount(float amount) {
-    maxAmount(maxAmount + amount);
+    resourcePool.increaseMaxAmount(amount);
   }
 
   /**
-   * Decreases the maximum mana capacity by the given amount.
-   *
-   * <p>The new maximum will not fall below zero.
+   * Decreases the maximum mana capacity without falling below zero.
    *
    * @param amount the amount to decrease
    */
   public void decreaseMaxAmount(float amount) {
-    maxAmount(Math.max(0, maxAmount - amount));
+    resourcePool.decreaseMaxAmount(amount);
   }
 
   /**
-   * Consumes a non-negative amount of mana if enough is available.
+   * Consumes mana if the amount is non-negative and enough mana is available.
    *
-   * @param amount the amount of mana to consume
-   * @return {@code true} if successful, {@code false} if the amount is negative or not enough mana
-   *     is available
+   * @param amount the amount to consume
+   * @return true if consumption was successful
    */
   public boolean consume(float amount) {
-    if (amount >= 0 && amount <= currentAmount) {
-      currentAmount -= amount;
-      return true;
-    }
-    return false;
+    return resourcePool.consume(amount);
   }
 
   /**
-   * Restores a given amount of mana to the pool.
+   * Restores mana without exceeding the maximum capacity.
    *
-   * <p>The current mana will not exceed the maximum mana capacity.
-   *
-   * @param amount the amount of mana to restore
+   * @param amount the amount to restore
    */
   public void restore(float amount) {
-    currentAmount = Math.min(currentAmount + amount, maxAmount);
+    resourcePool.restore(amount);
   }
 
   /**
-   * Returns the mana restored per second.
+   * Returns the mana restoration rate.
    *
-   * @return the restoration rate per second
+   * @return the amount restored per second
    */
   public float restorePerSecond() {
-    return restorePerSecond;
+    return resourcePool.restorePerSecond();
   }
 
   /**
-   * Sets the mana restored per second.
+   * Sets the mana restoration rate.
    *
    * @param restorePerSecond the new restoration rate
    */
   public void restorePerSecond(float restorePerSecond) {
-    this.restorePerSecond = restorePerSecond;
+    resourcePool.restorePerSecond(restorePerSecond);
   }
 
   @Override
