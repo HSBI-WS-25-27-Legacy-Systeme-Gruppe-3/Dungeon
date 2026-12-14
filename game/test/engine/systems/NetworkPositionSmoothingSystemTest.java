@@ -1,7 +1,6 @@
 package engine.systems;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -15,10 +14,11 @@ import engine.components.PositionComponent;
 import engine.utils.Point;
 import java.util.Optional;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import testingUtils.CleanGame;
 
+@CleanGame
 class NetworkPositionSmoothingSystemTest {
 
   private static final float POSITION_LERP = 0.55f;
@@ -50,11 +50,6 @@ class NetworkPositionSmoothingSystemTest {
 
     graphics = mock(Graphics.class);
     Gdx.graphics = graphics;
-  }
-
-  @AfterEach
-  void tearDown() {
-    Gdx.graphics = null;
   }
 
   /**
@@ -170,36 +165,21 @@ class NetworkPositionSmoothingSystemTest {
 
     system.execute();
 
-    verifyPosition(expectedLerp, expectedLerp);
-  }
-
-  /**
-   * Verifies that the current position changes when interpolation is required, rather than
-   * remaining at its original value.
-   */
-  @Test
-  void shouldChangePositionDuringInterpolation() {
-    Point current = new Point(0, 0);
-    Point target = new Point(1, 1);
-
-    when(graphics.getDeltaTime()).thenReturn(0f);
-    when(position.position()).thenReturn(current);
-    when(networkPosition.targetPosition()).thenReturn(target);
-
-    system.execute();
-
-    assertNotEquals(current.x(), 0.55, DELTA);
-    assertNotEquals(current.y(), 0.55, DELTA);
+    verifyPosition(expectedLerp, expectedLerp, 0.0000001);
   }
 
   private void verifyPosition(float expectedX, float expectedY) {
+    verifyPosition(expectedX, expectedY, DELTA);
+  }
+
+  private void verifyPosition(float expectedX, float expectedY, double tolerance) {
     org.mockito.ArgumentCaptor<Point> captor = org.mockito.ArgumentCaptor.forClass(Point.class);
 
     org.mockito.Mockito.verify(position).position(captor.capture());
 
     Point actual = captor.getValue();
 
-    assertEquals(expectedX, actual.x(), DELTA);
-    assertEquals(expectedY, actual.y(), DELTA);
+    assertEquals(expectedX, actual.x(), tolerance);
+    assertEquals(expectedY, actual.y(), tolerance);
   }
 }

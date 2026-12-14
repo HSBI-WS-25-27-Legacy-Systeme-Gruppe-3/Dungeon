@@ -14,8 +14,8 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import engine.Game;
 import engine.network.handler.INetworkHandler;
 import engine.network.messages.c2s.InputMessage;
+import engine.utils.Direction;
 import engine.utils.Vector2;
-import java.lang.reflect.Field;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,31 +29,25 @@ class MovementInputSystemTest {
   private MockedStatic<Game> gameMock;
 
   @BeforeEach
-  void setUp() throws Exception {
+  void setUp() {
     system = new MovementInputSystem();
     network = mock(INetworkHandler.class);
 
     gameMock = mockStatic(Game.class);
     gameMock.when(Game::network).thenReturn(network);
 
-    setHeldInput(0, 0);
+    // Drain any input left by a previous test before verifying this test's messages.
+    new MovementInputSystem().execute();
+    clearInvocations(network);
   }
 
   @AfterEach
-  void tearDown() throws Exception {
-    setHeldInput(0, 0);
-    gameMock.close();
-  }
-
-  private void setHeldInput(float x, float y) throws Exception {
-    Field heldX = MovementInputSystem.class.getDeclaredField("heldX");
-    Field heldY = MovementInputSystem.class.getDeclaredField("heldY");
-
-    heldX.setAccessible(true);
-    heldY.setAccessible(true);
-
-    heldX.setFloat(null, x);
-    heldY.setFloat(null, y);
+  void tearDown() {
+    try {
+      new MovementInputSystem().execute();
+    } finally {
+      gameMock.close();
+    }
   }
 
   /**
@@ -94,8 +88,8 @@ class MovementInputSystemTest {
   }
 
   @Test
-  void executeShouldSendMovementInputWhenDirectionIsHeld() throws Exception {
-    setHeldInput(0, 1);
+  void executeShouldSendMovementInputWhenDirectionIsHeld() {
+    MovementInputSystem.hold(Direction.UP);
 
     system.execute();
 
@@ -103,8 +97,9 @@ class MovementInputSystemTest {
   }
 
   @Test
-  void executeShouldCombineMultipleHeldDirections() throws Exception {
-    setHeldInput(1, 1);
+  void executeShouldCombineMultipleHeldDirections() {
+    MovementInputSystem.hold(Direction.RIGHT);
+    MovementInputSystem.hold(Direction.UP);
 
     system.execute();
 
@@ -112,8 +107,19 @@ class MovementInputSystemTest {
   }
 
   @Test
-  void executeShouldNormalizeMultipleIdenticalDirections() throws Exception {
-    setHeldInput(2, 0);
+  void oppositeHeldDirectionsShouldCancelOut() {
+    MovementInputSystem.hold(Direction.LEFT);
+    MovementInputSystem.hold(Direction.RIGHT);
+
+    system.execute();
+
+    verifyNoInteractions(network);
+  }
+
+  @Test
+  void executeShouldNormalizeMultipleIdenticalDirections() {
+    MovementInputSystem.hold(Direction.RIGHT);
+    MovementInputSystem.hold(Direction.RIGHT);
 
     system.execute();
 
@@ -121,8 +127,8 @@ class MovementInputSystemTest {
   }
 
   @Test
-  void executeShouldResetHeldInputAfterExecution() throws Exception {
-    setHeldInput(0, 1);
+  void executeShouldResetHeldInputAfterExecution() {
+    MovementInputSystem.hold(Direction.UP);
 
     system.execute();
     system.execute();
@@ -151,8 +157,8 @@ class MovementInputSystemTest {
   }
 
   @Test
-  void executeShouldSendStopWhenMovementEnds() throws Exception {
-    setHeldInput(0, 1);
+  void executeShouldSendStopWhenMovementEnds() {
+    MovementInputSystem.hold(Direction.UP);
     system.execute();
 
     clearInvocations(network);
@@ -170,8 +176,8 @@ class MovementInputSystemTest {
   }
 
   @Test
-  void executeShouldNotSendRepeatedStopMessages() throws Exception {
-    setHeldInput(0, 1);
+  void executeShouldNotSendRepeatedStopMessages() {
+    MovementInputSystem.hold(Direction.UP);
     system.execute();
 
     clearInvocations(network);
@@ -184,23 +190,23 @@ class MovementInputSystemTest {
   }
 
   @Test
-  void executeShouldResumeMovementAfterStop() throws Exception {
-    setHeldInput(0, 1);
+  void executeShouldResumeMovementAfterStop() {
+    MovementInputSystem.hold(Direction.UP);
     system.execute();
 
     system.execute();
 
     clearInvocations(network);
 
-    setHeldInput(1, 0);
+    MovementInputSystem.hold(Direction.RIGHT);
     system.execute();
 
     verifyMovementInput(Vector2.of(1, 0));
   }
 
   @Test
-  void stopShouldKeepSystemRunning() throws Exception {
-    setHeldInput(0, 1);
+  void stopShouldKeepSystemRunning() {
+    MovementInputSystem.hold(Direction.UP);
 
     system.stop();
     system.execute();

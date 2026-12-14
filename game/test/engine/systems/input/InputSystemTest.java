@@ -346,6 +346,19 @@ class InputSystemTest {
   }
 
   @Test
+  void shouldTreatTheUnknownKeyCodeAsLeftMouseButton() {
+    system.run();
+    register(Input.Keys.UNKNOWN, false, true);
+    holdButton(Input.Buttons.LEFT);
+
+    system.execute();
+
+    verify(callback).accept(entity);
+    inputMock.verify(() -> InputManager.isButtonPressed(Input.Buttons.LEFT));
+    inputMock.verify(() -> InputManager.isKeyPressed(Input.Keys.UNKNOWN), never());
+  }
+
+  @Test
   void shouldUseMouseInputForRightButton() {
     system.run();
 
