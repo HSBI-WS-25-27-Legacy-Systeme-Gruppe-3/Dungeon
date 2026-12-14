@@ -265,6 +265,7 @@ public class DungeonLevel implements ILevel, ITickable {
    *
    * @param tile Tile to remove from pathfinding.
    */
+  @Override
   public void removeFromPathfinding(Tile tile) {
     tile.connections()
         .forEach(
@@ -281,6 +282,7 @@ public class DungeonLevel implements ILevel, ITickable {
    *
    * @param tile Tile to add to pathfinding.
    */
+  @Override
   public void addToPathfinding(Tile tile) {
     if (tile == null || !tile.isAccessible()) return;
     this.addConnectionsToNeighbours(tile);
