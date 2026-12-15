@@ -185,23 +185,10 @@ public class Translation {
   }
 
   private String protectEscapedPlaceholders(String text) {
-    Matcher matcher = ESCAPED_PLACEHOLDER_PATTERN.matcher(text);
-    StringBuffer sb = new StringBuffer();
-    while (matcher.find()) {
-      matcher.appendReplacement(
-          sb, Matcher.quoteReplacement("__TPL_ESC_(" + matcher.group(1) + ")__"));
-    }
-    matcher.appendTail(sb);
-    return sb.toString();
+    return ESCAPED_PLACEHOLDER_PATTERN.matcher(text).replaceAll("__TPL_ESC_($1)__");
   }
 
   private String unprotectEscapedPlaceholders(String text) {
-    Matcher matcher = PROTECTED_PLACEHOLDER_PATTERN.matcher(text);
-    StringBuffer sb = new StringBuffer();
-    while (matcher.find()) {
-      matcher.appendReplacement(sb, Matcher.quoteReplacement("$" + matcher.group(1)));
-    }
-    matcher.appendTail(sb);
-    return sb.toString();
+    return PROTECTED_PLACEHOLDER_PATTERN.matcher(text).replaceAll("\\$$1");
   }
 }
