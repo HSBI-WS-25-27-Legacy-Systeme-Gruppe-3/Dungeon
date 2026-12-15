@@ -60,8 +60,8 @@ public class DungeonLoader {
   private static String currentLevelAssetPath;
   private static IVoidFunction afterAllLevels =
       () -> {
-        System.out.println("Game Over!");
-        System.out.println("You have passed all " + currentLevel + " levels!");
+        LOGGER.info("Game Over!");
+        LOGGER.info("You have passed all {} levels!", currentLevel);
         Game.complete();
       };
 
