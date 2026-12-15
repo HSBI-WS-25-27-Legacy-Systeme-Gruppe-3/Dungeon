@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
-class AIRangeBehaviourTest {
+class AIRangeBehaviourCharacterizationTest {
   private static final float MIN_RANGE = 2f;
   private static final float MAX_RANGE = 5f;
   private static final Point PLAYER_POSITION = new Point(0, 0);
