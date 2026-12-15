@@ -14,9 +14,13 @@ public class TileHeuristic implements Heuristic<Tile> {
    * @param start From
    * @param goal To
    * @return Manhattan Distance between from and to tile
+   * @throws IllegalArgumentException if {@code start} or {@code goal} is null
    */
   @Override
   public float estimate(Tile start, Tile goal) {
+    if (start == null || goal == null) {
+      throw new IllegalArgumentException("start and goal must not be null");
+    }
     return start.distance(goal);
   }
 }

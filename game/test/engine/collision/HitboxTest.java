@@ -116,4 +116,39 @@ public class HitboxTest {
     assertEquals(Vector2.of(0, 10), corners.get(2)); // top-left
     assertEquals(Vector2.of(10, 10), corners.get(3)); // top-right
   }
+
+  /**
+   * Characterizes {@link Hitbox#collide(Point)}: the left and bottom edges belong to the hitbox,
+   * the right and top edges do not.
+   */
+  @Test
+  void testCollideWithPoint() {
+    Hitbox hb = new Hitbox(10, 10, 0, 0);
+    assertTrue(hb.collide(new Point(5, 5)));
+    assertTrue(hb.collide(new Point(0, 5)));
+    assertFalse(hb.collide(new Point(10, 5)));
+    assertFalse(hb.collide(new Point(15, 5)));
+  }
+
+  /**
+   * Characterizes {@link Hitbox#collide(Point, Point)} for a line ending inside the box, a line
+   * entering over a corner and a line beside the box.
+   */
+  @Test
+  void testCollideWithLine() {
+    Hitbox hb = new Hitbox(10, 10, 0, 0);
+    assertTrue(hb.collide(new Point(-5, 5), new Point(5, 5)));
+    assertTrue(hb.collide(new Point(-5, 5), new Point(5, 15)));
+    assertFalse(hb.collide(new Point(-5, 15), new Point(15, 15)));
+  }
+
+  /**
+   * Characterizes {@link Hitbox#collide(Hitcircle)} for a circle reaching into and beside the box.
+   */
+  @Test
+  void testCollideWithHitcircle() {
+    Hitbox hb = new Hitbox(10, 10, 0, 0);
+    assertTrue(hb.collide(new Hitcircle(3, 12, 5)));
+    assertFalse(hb.collide(new Hitcircle(1, 12, 5)));
+  }
 }

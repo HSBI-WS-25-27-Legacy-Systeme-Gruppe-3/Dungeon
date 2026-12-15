@@ -137,7 +137,10 @@ public class AIRangeBehaviour implements Consumer<Entity>, ISkillUser {
     for (Tile t : tiles) {
       Point p = t.position();
       if (!Point.inRange(p, positionPlayer, minAttackRange)) {
-        return Optional.of(LevelUtils.calculatePath(positionEntity, p));
+        GraphPath<Tile> path = LevelUtils.calculatePath(positionEntity, p);
+        if (path.getCount() > 0) {
+          return Optional.of(path);
+        }
       }
     }
     return Optional.empty();

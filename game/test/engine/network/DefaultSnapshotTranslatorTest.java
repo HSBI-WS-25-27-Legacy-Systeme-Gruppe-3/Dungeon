@@ -24,16 +24,15 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import testingUtils.CleanGame;
 
 /** Tests for {@link DefaultSnapshotTranslator}. */
+@CleanGame
 public class DefaultSnapshotTranslatorTest {
 
-  /** Cleans global game state after each test. */
+  /** Resets the network configuration after each test. */
   @AfterEach
   public void cleanup() {
-    Game.removeAllEntities();
-    Game.removeAllSystems();
-    Game.currentLevel(null);
     PreRunConfiguration.multiplayerEnabled(false);
     PreRunConfiguration.isNetworkServer(true);
   }
@@ -110,14 +109,9 @@ public class DefaultSnapshotTranslatorTest {
         entity.fetch(NetworkPositionComponent.class).orElseThrow();
     assertEquals(new Point(1, 0), networkPosition.targetPosition());
 
-    Graphics previousGraphics = Gdx.graphics;
     Gdx.graphics = mock(Graphics.class);
     when(Gdx.graphics.getDeltaTime()).thenReturn(1f / 60f);
-    try {
-      new NetworkPositionSmoothingSystem().execute();
-    } finally {
-      Gdx.graphics = previousGraphics;
-    }
+    new NetworkPositionSmoothingSystem().execute();
 
     assertEquals(0.55f, position.position().x(), 0.0001f);
     assertEquals(0f, position.position().y(), 0.0001f);

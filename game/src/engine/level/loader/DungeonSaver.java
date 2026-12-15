@@ -6,6 +6,12 @@ import engine.Game;
 import engine.level.DungeonLevel;
 import engine.level.elements.ILevel;
 import engine.utils.ClipboardUtil;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 /**
  * This class is responsible for saving the current state of the dungeon in the game.
@@ -45,12 +51,55 @@ public class DungeonSaver {
       FileHandle file = Gdx.files.local(normalizeLevelFilePath(filePath));
 
       try {
-        file.writeString(output, false); // false = überschreibt die Datei
+        saveLevelFile(file, output);
         System.out.println("Level successfully saved: " + file.path());
       } catch (Exception e) {
         e.printStackTrace();
       }
     }
+  }
+
+  static void saveLevelFile(FileHandle target, String content) throws IOException {
+    saveLevelFile(
+        target,
+        content,
+        (destination, data) -> {
+          try (OutputStreamWriter writer =
+              new OutputStreamWriter(
+                  Files.newOutputStream(destination.file().toPath()), Charset.defaultCharset())) {
+            writer.write(data);
+          }
+        });
+  }
+
+  static void saveLevelFile(FileHandle target, String content, LevelFileWriter writer)
+      throws IOException {
+    Path targetPath = target.file().toPath().toAbsolutePath();
+    Path directory = targetPath.getParent();
+    Files.createDirectories(directory);
+    Path temporary = Files.createTempFile(directory, ".dungeon-save-", ".tmp");
+
+    try {
+      writer.write(new FileHandle(temporary.toFile()), content);
+      // Replacing an existing target atomically depends on the file system provider.
+      Files.move(temporary, targetPath, StandardCopyOption.ATOMIC_MOVE);
+    } catch (IOException | RuntimeException | Error failure) {
+      try {
+        Files.deleteIfExists(temporary);
+      } catch (IOException | RuntimeException | Error cleanupFailure) {
+        failure.addSuppressed(cleanupFailure);
+      }
+      throw failure;
+    }
+  }
+
+  /**
+   * Writes the supplied content in full and closes all writing resources before returning. Write
+   * and close failures must be propagated to the caller.
+   */
+  @FunctionalInterface
+  interface LevelFileWriter {
+    void write(FileHandle destination, String content) throws IOException;
   }
 
   /**

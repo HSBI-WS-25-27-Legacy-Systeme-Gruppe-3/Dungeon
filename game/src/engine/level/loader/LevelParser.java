@@ -5,11 +5,11 @@ import engine.level.loader.parsers.LevelFormatParser;
 import engine.level.loader.parsers.V1FormatParser;
 import engine.level.loader.parsers.V2FormatParser;
 import engine.level.loader.parsers.V3FormatParser;
+import engine.utils.logging.DungeonLogger;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
-import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  */
 public class LevelParser {
 
-  private static final Logger LOGGER = Logger.getLogger(LevelParser.class.getName());
+  private static final DungeonLogger LOGGER = DungeonLogger.getLogger(LevelParser.class);
   private static final String VERSION_PREFIX = "Version: ";
   private static final V3FormatParser DEFAULT_PARSER = new V3FormatParser();
   private static final LevelFormatParser V2_PARSER = new V2FormatParser();
@@ -49,7 +49,7 @@ public class LevelParser {
     try {
       levelData = reader.lines().collect(Collectors.joining("\n"));
     } catch (UncheckedIOException e) {
-      LOGGER.severe("Error reading level data: " + e.getMessage());
+      LOGGER.error("Error reading level data: " + e.getMessage());
       throw new IllegalArgumentException("Error reading level data", e);
     }
 
@@ -76,7 +76,7 @@ public class LevelParser {
     int version = 1;
     if (versionLine.startsWith(VERSION_PREFIX)) {
       try {
-        version = Integer.parseInt(versionLine.substring(9).trim());
+        version = Integer.parseInt(versionLine.substring(VERSION_PREFIX.length()).trim());
       } catch (NumberFormatException ignored) {
       }
     }
@@ -89,12 +89,12 @@ public class LevelParser {
         }
         case 2 -> V2_PARSER.parseLevel(versionReader, levelHandlerName);
         default -> {
-          LOGGER.severe("Unsupported level version: " + version);
+          LOGGER.error("Unsupported level version: " + version);
           throw new IllegalArgumentException("Unsupported level version: " + version);
         }
       };
     } catch (IOException e) {
-      LOGGER.severe("Error parsing level data: " + e.getMessage());
+      LOGGER.error("Error parsing level data: " + e.getMessage());
       throw new IllegalArgumentException("Error parsing level data", e);
     }
   }

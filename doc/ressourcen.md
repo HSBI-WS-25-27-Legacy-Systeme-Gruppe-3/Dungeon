@@ -47,7 +47,8 @@ Daten, die es **pro Entity** gibt, bleiben Components. Ressourcen sind nur für 
 ## Die Regeln
 
 1. **Handle im Konstruktor holen und in einem Feld speichern.** `Resources.…` wird nie in `execute()`
-   oder in Hilfsmethoden aufgerufen.
+   oder in Hilfsmethoden aufgerufen. Klassen, die bewusst statisch aufrufbar sind, holen den Handle
+   stattdessen einmal in ein `static final`-Feld, siehe [Statische Zugänge](#statische-zugänge).
 2. **Zwei Konstruktoren:** ein `public`-Konstruktor ohne Parameter für das Spiel und einer **ohne**
    `public` mit einem `Res`-Parameter für Tests.
 3. **Helfer bekommen Werte, keine Handles.** Das System holt das Level einmal und reicht es als
@@ -133,7 +134,8 @@ public void execute() {
    oder `Game.tileAt(...)` benutzt (z. B. in `LevelUtils`), bekommt der Helfer eine **neue Variante
    mit `ILevel`-Parameter**. Die alte Variante bleibt vorerst und ruft die neue auf. Das System
    benutzt die neue Variante und übergibt sein Level. Für die Frage „Ist diese Position blockiert?“
-   gibt es schon fertig [`LevelCollisionView`](#ressourcen-sicht-levelcollisionview).
+   gibt es schon fertig [`LevelCollisionView`](#ressourcen-sicht-levelcollisionview). Ob ein
+   Parameter reicht oder eine View besser ist, steht unter [View oder Parameter?](#view-oder-parameter).
 5. **Test anpassen:** statt `Game.currentLevel(mockedLevel)` das System mit eigenem Handle erzeugen,
    siehe unten. Der Test muss im **gleichen Paket** liegen wie das System (z. B.
    `game/test/engine/systems/` für `engine.systems`), sonst ist der Testkonstruktor nicht sichtbar.
@@ -193,8 +195,37 @@ if (levelCollisionView.isBlocked(collider, newPos, vc.canEnterWalls())) { … }
 - Vorbilder sind [`MoveSystem`](../game/src/engine/systems/MoveSystem.java) und `CollisionSystem`.
   Der Test [`MoveSystemTest`](../game/test/engine/systems/MoveSystemTest.java) setzt sein Level mit
   `MutableRes`, ganz ohne `Game.currentLevel(...)`.
-- Eine neue Ressourcen-Sicht lohnt sich erst, wenn mehrere Systems dieselbe Frage stellen. Für eine
-  einzelne Abfrage reicht `level.get()`.
+### View oder Parameter?
+
+| Fall | Lösung | Beispiel |
+|---|---|---|
+| Ein System fragt das Level an einer Stelle | `level.get()` direkt im System | `FrictionSystem` |
+| Ein **einzelner** Helfer braucht das Level | Der Helfer bekommt `ILevel` als Parameter | `AtmosphereRenderer.beginFrame(ILevel currentLevel, …)`, `DebugDrawSystem.drawNamedPoints(ILevel l, …)` |
+| **Mehrere zusammengehörige** Fragen, die mehrere Aufrufer stellen | eine `<Ressource><Thema>View` | `LevelCollisionView`, mit #36 auch `LevelPathView` |
+
+Faustregel: Müsste man für einen Parameter viele Methoden doppeln oder das Level durch viele private
+Methoden reichen, ist eine View die bessere Wahl.
+
+## Statische Zugänge
+
+Manche Klassen sollen bewusst von überall aufrufbar sein, z. B. die Debug-Befehle im
+[`Debugger`](../game/src/feature/components/Debugger.java). Eine `static`-Methode kann aber kein Feld
+lesen, das im Konstruktor gesetzt wurde. Solche Klassen holen den Handle deshalb **einmal beim Laden
+der Klasse** in ein `static final`-Feld:
+
+```java
+private static final Res<ILevel> LEVEL = Resources.level();
+
+public static void TELEPORT(Point targetLocation) {
+  Tile t = LEVEL.get().flatMap(l -> l.tileAt(targetLocation)).orElse(null);
+  // …
+}
+```
+
+- Regel 1 gilt dann auf Klassenebene: Der Handle wird an genau einer Stelle geholt, nicht verstreut.
+- Der Handle veraltet nicht, weil `get()` bei jedem Aufruf das aktuelle Level liest.
+- Nachteil: Ein Test kann kein eigenes Level hineingeben. Das Muster ist deshalb nur für Werkzeuge
+  und dünne statische Zugänge gedacht, nicht für Systems mit Logik.
 
 ## Auf einen Levelwechsel reagieren: `Changes`
 
@@ -244,10 +275,11 @@ diesem Raum nicht registriert ist.
 
 ## Git
 
-- **Branch immer von unserem `master` anlegen**, mit der Ticketnummer im Namen:
+- **Branch immer von unserem `development` anlegen**, mit der Ticketnummer im Namen. Der PR geht
+  auch wieder gegen `development`.
 
   ```bash
-  git switch master
+  git switch development
   git pull
   git switch -c <ticketnr>-<beschreibung>
   ```

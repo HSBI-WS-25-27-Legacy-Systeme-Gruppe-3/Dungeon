@@ -69,8 +69,7 @@ public class CharacterStateFactory {
 
     if (animationMap.containsKey("idle") && !animationMap.containsKey("run")) {
       Animation idle = animationMap.get("idle");
-      Animation run = idle.clone();
-      run.getConfig().framesPerSprite((int) (run.getConfig().framesPerSprite() / runSpeedupFactor));
+      Animation run = deriveRunAnimations(runSpeedupFactor, idle)[0];
       stIdle = new SimpleDirectionalState(StateMachine.IDLE_STATE, idle);
       stRun = new SimpleDirectionalState(VelocitySystem.STATE_NAME, run);
 
@@ -87,25 +86,9 @@ public class CharacterStateFactory {
       Animation idleRight = animationMap.get("idle_right");
       stIdle = new DirectionalState(StateMachine.IDLE_STATE, idleDown, idleLeft, idleUp, idleRight);
 
-      Animation runDown = idleDown.clone();
-      Animation runLeft = idleLeft.clone();
-      Animation runUp = idleUp.clone();
-      Animation runRight = idleRight.clone();
-
-      runDown
-          .getConfig()
-          .framesPerSprite((int) (runDown.getConfig().framesPerSprite() / runSpeedupFactor));
-      runLeft
-          .getConfig()
-          .framesPerSprite((int) (runLeft.getConfig().framesPerSprite() / runSpeedupFactor));
-      runUp
-          .getConfig()
-          .framesPerSprite((int) (runUp.getConfig().framesPerSprite() / runSpeedupFactor));
-      runRight
-          .getConfig()
-          .framesPerSprite((int) (runRight.getConfig().framesPerSprite() / runSpeedupFactor));
-
-      stRun = new DirectionalState(VelocitySystem.STATE_NAME, runDown, runLeft, runUp, runRight);
+      Animation[] run =
+          deriveRunAnimations(runSpeedupFactor, idleDown, idleLeft, idleUp, idleRight);
+      stRun = new DirectionalState(VelocitySystem.STATE_NAME, run[0], run[1], run[2], run[3]);
 
     } else if (animationMap.containsKey("idle_down") && animationMap.containsKey("run_down")) {
       Animation idleDown = animationMap.get("idle_down");
@@ -126,6 +109,18 @@ public class CharacterStateFactory {
     }
 
     return createStateMachine(stIdle, stRun);
+  }
+
+  private static Animation[] deriveRunAnimations(float speedupFactor, Animation... idleAnimations) {
+    Animation[] runAnimations = new Animation[idleAnimations.length];
+    for (int i = 0; i < idleAnimations.length; i++) {
+      runAnimations[i] = idleAnimations[i].clone();
+    }
+
+    for (Animation run : runAnimations) {
+      run.getConfig().framesPerSprite((int) (run.getConfig().framesPerSprite() / speedupFactor));
+    }
+    return runAnimations;
   }
 
   private static StateMachine createStateMachine(State stIdle, State stRun) {

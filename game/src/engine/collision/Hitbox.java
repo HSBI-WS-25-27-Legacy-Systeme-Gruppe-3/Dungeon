@@ -1,5 +1,6 @@
 package engine.collision;
 
+import engine.utils.Intersections;
 import engine.utils.Point;
 import engine.utils.Vector2;
 
@@ -197,7 +198,7 @@ public class Hitbox extends Collider {
   @Override
   public boolean collide(Point point) {
     Vector2 size = this.absoluteSize();
-    return CollisionUtils.rectCollidesPoint(
+    return Intersections.rectCollidesPoint(
         this.absoluteLeft(), this.absoluteBottom(), size.x(), size.y(), point);
   }
 
@@ -211,7 +212,7 @@ public class Hitbox extends Collider {
   @Override
   public boolean collide(Point from, Point to) {
     Vector2 size = this.absoluteSize();
-    return CollisionUtils.rectCollidesLine(
+    return Intersections.rectCollidesLine(
         this.absoluteLeft(), this.absoluteBottom(), size.x(), size.y(), from, to);
   }
 
@@ -234,7 +235,7 @@ public class Hitbox extends Collider {
    */
   @Override
   public boolean collide(Hitcircle hitcircle) {
-    return CollisionUtils.rectCollidesCircle(
+    return Intersections.rectCollidesCircle(
         this.absoluteLeft(),
         this.absoluteBottom(),
         this.width,

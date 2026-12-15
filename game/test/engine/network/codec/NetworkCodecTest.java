@@ -28,6 +28,7 @@ import engine.network.messages.s2c.EntityStateField;
 import engine.network.messages.s2c.GameOverEvent;
 import engine.network.messages.s2c.InitialWorldComplete;
 import engine.network.messages.s2c.LevelChangeEvent;
+import engine.network.messages.s2c.PlayClockMessage;
 import engine.network.messages.s2c.RegisterAck;
 import engine.network.messages.s2c.SoundPlayMessage;
 import engine.network.messages.s2c.SoundStopMessage;
@@ -42,6 +43,16 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class NetworkCodecTest {
+
+  @Test
+  void preservesRunningAndPausedPlayClockOverTheWire() throws IOException {
+    long activeMs = 3_000_000_000L;
+    for (PlayClockMessage message :
+        List.of(new PlayClockMessage(activeMs, true), new PlayClockMessage(activeMs, false))) {
+      byte[] bytes = NetworkCodec.serialize(message);
+      assertEquals(message, NetworkCodec.deserialize(Unpooled.wrappedBuffer(bytes)));
+    }
+  }
 
   @Test
   void roundTripSelectedMessages() throws Exception {

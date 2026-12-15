@@ -1,5 +1,6 @@
 package engine.collision;
 
+import engine.utils.Intersections;
 import engine.utils.Point;
 import engine.utils.Vector2;
 
@@ -167,7 +168,7 @@ public class Hitcircle extends Collider {
    */
   @Override
   public boolean collide(Point point) {
-    return CollisionUtils.circleCollidesPoint(this.absolutePosition(), this.radius, point);
+    return Intersections.circleCollidesPoint(this.absolutePosition(), this.radius, point);
   }
 
   /**
@@ -179,7 +180,7 @@ public class Hitcircle extends Collider {
    */
   @Override
   public boolean collide(Point from, Point to) {
-    return CollisionUtils.circleCollidesLine(this.absolutePosition(), this.radius, from, to);
+    return Intersections.circleCollidesLine(this.absolutePosition(), this.radius, from, to);
   }
 
   /**

@@ -4,144 +4,118 @@ import com.badlogic.gdx.graphics.Color;
 import engine.Component;
 
 /**
- * A component representing an stamina pool for an entity.
+ * A component representing a stamina pool for an entity.
  *
- * <p>This component manages stamina values, including the maximum amount, current amount, and the
- * natural restoration rate per second. It provides methods for consuming, restoring, and modifying
- * energy.
+ * <p>Delegates resource management to a ResourcePool while providing stamina-specific display
+ * properties.
  */
 public class StaminaComponent implements Component, BarDisplayable {
 
   private static final Color BAR_COLOR = new Color(0.98f, 0.62f, 0.16f, 1f);
 
-  /** The maximum amount of stamina the entity can have. */
-  private float maxAmount;
-
-  /** The current amount of stamina available to the entity. */
-  private float currentAmount;
-
-  /** The amount of stamina restored per second. */
-  private float restorePerSecond;
+  /** The resource pool managing stamina values. */
+  private final ResourcePool resourcePool;
 
   /**
-   * Creates a new {@code EnergyComponent} with the given maximum stamina, initial stamina, and
-   * restoration rate.
+   * Creates a new stamina component.
    *
    * @param maxAmount the maximum stamina capacity
-   * @param currentAmount the initial stamina amount (capped at {@code maxAmount})
-   * @param restorePerSecond the amount of stamina restored per second
+   * @param currentAmount the initial stamina amount
+   * @param restorePerSecond the stamina restored per second
    */
   public StaminaComponent(float maxAmount, float currentAmount, float restorePerSecond) {
-    this.maxAmount = maxAmount;
-    this.currentAmount = Math.min(currentAmount, maxAmount);
-    this.restorePerSecond = restorePerSecond;
+    this.resourcePool = new ResourcePool(maxAmount, currentAmount, restorePerSecond);
   }
 
   /**
    * Returns the maximum stamina capacity.
    *
-   * @return the maximum amount of stamina
+   * @return the maximum stamina amount
    */
   public float maxAmount() {
-    return maxAmount;
+    return resourcePool.maxAmount();
   }
 
   /**
    * Returns the current stamina amount.
    *
-   * @return the current stamina value
+   * @return the available stamina
    */
   public float currentAmount() {
-    return currentAmount;
+    return resourcePool.currentAmount();
   }
 
   /**
-   * Sets a new maximum stamina capacity.
+   * Sets the maximum stamina capacity and caps the current amount.
    *
-   * <p>If the current stamina exceeds the new maximum, it will be reduced to match the maximum.
-   *
-   * @param maxAmount the new maximum stamina
+   * @param maxAmount the new maximum amount
    */
   public void maxAmount(float maxAmount) {
-    this.maxAmount = maxAmount;
-    if (currentAmount > maxAmount) {
-      currentAmount = maxAmount;
-    }
+    resourcePool.maxAmount(maxAmount);
   }
 
   /**
-   * Sets the current stamina amount.
+   * Sets the current stamina amount without exceeding the maximum.
    *
-   * <p>The value is capped so that it does not exceed the maximum stamina.
-   *
-   * @param currentAmount the new current stamina
+   * @param currentAmount the new current amount
    */
   public void currentAmount(float currentAmount) {
-    this.currentAmount = Math.min(currentAmount, maxAmount);
+    resourcePool.currentAmount(currentAmount);
   }
 
   /**
-   * Increases the maximum stamina capacity by the given amount.
+   * Increases the maximum stamina capacity.
    *
    * @param amount the amount to increase
    */
   public void increaseMaxAmount(float amount) {
-    maxAmount(maxAmount + amount);
+    resourcePool.increaseMaxAmount(amount);
   }
 
   /**
-   * Decreases the maximum stamina capacity by the given amount.
-   *
-   * <p>The new maximum will not fall below zero.
+   * Decreases the maximum stamina capacity without falling below zero.
    *
    * @param amount the amount to decrease
    */
   public void decreaseMaxAmount(float amount) {
-    maxAmount(Math.max(0, maxAmount - amount));
+    resourcePool.decreaseMaxAmount(amount);
   }
 
   /**
-   * Consumes a given amount of stamina if enough is available.
+   * Consumes stamina if the amount is non-negative and enough stamina is available.
    *
-   * @param amount the amount of stamina to consume
-   * @return {@code true} if the stamina was successfully consumed, {@code false} if there was not
-   *     enough stamina
+   * @param amount the amount to consume
+   * @return true if consumption was successful
    */
   public boolean consume(float amount) {
-    if (amount <= currentAmount) {
-      currentAmount -= amount;
-      return true;
-    }
-    return false;
+    return resourcePool.consume(amount);
   }
 
   /**
-   * Restores a given amount of stamina to the pool.
+   * Restores stamina without exceeding the maximum capacity.
    *
-   * <p>The current stamina will not exceed the maximum stamina capacity.
-   *
-   * @param amount the amount of stamina to restore
+   * @param amount the amount to restore
    */
   public void restore(float amount) {
-    currentAmount = Math.min(currentAmount + amount, maxAmount);
+    resourcePool.restore(amount);
   }
 
   /**
-   * Returns the stamina restored per second.
+   * Returns the stamina restoration rate.
    *
-   * @return the restoration rate per second
+   * @return the amount restored per second
    */
   public float restorePerSecond() {
-    return restorePerSecond;
+    return resourcePool.restorePerSecond();
   }
 
   /**
-   * Sets the stamina restored per second.
+   * Sets the stamina restoration rate.
    *
    * @param restorePerSecond the new restoration rate
    */
   public void restorePerSecond(float restorePerSecond) {
-    this.restorePerSecond = restorePerSecond;
+    resourcePool.restorePerSecond(restorePerSecond);
   }
 
   @Override
