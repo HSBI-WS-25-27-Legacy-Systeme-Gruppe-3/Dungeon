@@ -69,6 +69,20 @@ public interface ILevel extends IndexedGraph<Tile> {
   void removeTile(final Tile tile);
 
   /**
+   * Adds the given tile to the pathfinding graph if it is accessible.
+   *
+   * @param tile The tile to add to pathfinding.
+   */
+  void addToPathfinding(final Tile tile);
+
+  /**
+   * Removes the given tile from the pathfinding graph.
+   *
+   * @param tile The tile to remove from pathfinding.
+   */
+  void removeFromPathfinding(final Tile tile);
+
+  /**
    * Returns a list of all floor tiles in the level.
    *
    * @return List of floor tiles.
