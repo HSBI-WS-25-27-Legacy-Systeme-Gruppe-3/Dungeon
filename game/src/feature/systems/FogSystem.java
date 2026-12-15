@@ -6,8 +6,11 @@ import engine.System;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
 import engine.level.Tile;
+import engine.level.elements.ILevel;
 import engine.level.utils.LevelElement;
 import engine.level.utils.LevelUtils;
+import engine.resources.Res;
+import engine.resources.Resources;
 import engine.utils.Point;
 import engine.utils.components.MissingComponentException;
 import feature.utils.EntityUtils;
@@ -16,6 +19,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The FogSystem class is responsible for controlling the fog in the game.
@@ -48,6 +52,23 @@ public class FogSystem extends System {
   private final Map<Tile, Integer> darkenedTiles = new HashMap<>();
   private final List<Entity> hiddenEntities = new ArrayList<>();
   private boolean active = true;
+  private final Res<ILevel> level;
+
+  /** Create a new {@link FogSystem} that uses the level of the game. */
+  public FogSystem() {
+    this(Resources.level());
+  }
+
+  /**
+   * Create a new {@link FogSystem} that uses the level of the given handle.
+   *
+   * <p>Intended for tests, which can pass a fixed or mutable handle instead of the game state.
+   *
+   * @param level handle to the level whose tiles are darkened
+   */
+  FogSystem(final Res<ILevel> level) {
+    this.level = level;
+  }
 
   /**
    * Resets the FogSystem.
@@ -173,10 +194,10 @@ public class FogSystem extends System {
         } else {
           // Our light beam is touching this square; light it
           if (dx * dx + dy * dy < radius * radius) {
-            Tile tile = Game.tileAt(new Point(X, Y)).orElse(null);
+            Tile tile = tileAt(new Point(X, Y)).orElse(null);
             visibleTiles.add(tile);
           }
-          Tile tile = Game.tileAt(new Point(X, Y)).orElse(null);
+          Tile tile = tileAt(new Point(X, Y)).orElse(null);
           if (tile == null) {
             continue;
           }
@@ -277,7 +298,7 @@ public class FogSystem extends System {
           entity
               .fetch(PositionComponent.class)
               .orElseThrow(() -> MissingComponentException.build(entity, PositionComponent.class));
-      Tile tile = Game.tileAt(pc.position()).orElse(null);
+      Tile tile = tileAt(pc.position()).orElse(null);
       if (!darkenedTiles.containsKey(tile) || tile.tintColor() >= HIDE_ENTITY_THRESHOLD) {
         DrawComponent dc =
             entity
@@ -302,7 +323,7 @@ public class FogSystem extends System {
     revertTilesBackToLight(tilesOutsideView);
 
     List<Tile> visibleTiles = new ArrayList<>();
-    visibleTiles.add(Game.tileAt(playerPos).orElse(null));
+    visibleTiles.add(tileAt(playerPos).orElse(null));
     // Cast light into the surrounding tiles
     for (int octant = 0; octant < 8; octant++) {
       visibleTiles.addAll(
@@ -363,5 +384,9 @@ public class FogSystem extends System {
       int tint = darkenedTiles.remove(oldTile);
       darkenedTiles.put(newTile, tint);
     }
+  }
+
+  private Optional<Tile> tileAt(final Point point) {
+    return level.get().flatMap(lvl -> lvl.tileAt(point));
   }
 }
