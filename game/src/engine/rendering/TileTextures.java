@@ -125,6 +125,6 @@ public final class TileTextures {
 
   private static boolean isInside(Tile[][] layout, int x, int y) {
     Tile t = LevelRenderer.at(layout, x, y);
-    return t != null && t.levelElement().value();
+    return t != null && t.levelElement().isAccessible();
   }
 }
