@@ -167,13 +167,13 @@ public class LevelUtilsTest {
   }
 
   @Test
-  void calculatePathInsideWallWithGap() {
+  void calculatePathInsideWallWithGapReturnsEmptyPath() {
     level.layout()[1][2] = null;
 
     GraphPath<Tile> path =
         LevelUtils.calculatePathInsideWall(new Coordinate(1, 1), new Coordinate(3, 1));
 
-    assertEquals(List.of(new Coordinate(1, 1), new Coordinate(3, 1)), coordinates(path));
+    assertEquals(0, path.getCount());
   }
 
   @Test
@@ -510,11 +510,11 @@ public class LevelUtilsTest {
   }
 
   @Test
-  void neighboursWithoutLevelThrowsNullPointerException() {
+  void neighboursWithoutLevelReturnsEmptySet() {
     Tile tile = tile(2, 2);
     Resources.remove(ILevel.class);
 
-    assertThrows(NullPointerException.class, () -> LevelUtils.neighbours(tile));
+    assertTrue(LevelUtils.neighbours(tile).isEmpty());
   }
 
   @Test
@@ -555,7 +555,10 @@ public class LevelUtilsTest {
 
     for (Tile[] row : level.layout()) {
       for (Tile tile : row) {
-        assertTrue(tile.visible());
+        boolean inside =
+            LevelUtils.isTileWithinArea(tile, new Coordinate(1, 3), new Coordinate(3, 1));
+
+        assertEquals(!inside, tile.visible());
       }
     }
   }
@@ -639,23 +642,38 @@ public class LevelUtilsTest {
   @Test
   void tilesInAreaTopLeftRightOfBottomRight() {
     List<Tile> tiles = LevelUtils.tilesInArea(new Coordinate(3, 3), new Coordinate(1, 1));
-    assertTrue(tiles.isEmpty());
+
+    Set<Coordinate> expected = new HashSet<>();
+    for (int x = 1; x <= 3; x++) {
+      for (int y = 1; y <= 3; y++) {
+        expected.add(new Coordinate(x, y));
+      }
+    }
+
+    assertEquals(9, tiles.size());
+    assertEquals(expected, coordinates(tiles));
   }
 
   @Test
-  void tilesInAreaOutOfBoundsThrowsArrayIndexOutOfBoundsException() {
-    assertThrows(
-        ArrayIndexOutOfBoundsException.class,
-        () -> LevelUtils.tilesInArea(new Coordinate(5, 6), new Coordinate(8, 1)));
+  void tilesInAreaOutOfBoundsReturnsOnlyTilesInsideLevel() {
+    List<Tile> tiles = LevelUtils.tilesInArea(new Coordinate(5, 6), new Coordinate(8, 1));
+
+    Set<Coordinate> expected = new HashSet<>();
+    for (int x = 5; x <= 6; x++) {
+      for (int y = 1; y <= 4; y++) {
+        expected.add(new Coordinate(x, y));
+      }
+    }
+
+    assertEquals(8, tiles.size());
+    assertEquals(expected, coordinates(tiles));
   }
 
   @Test
-  void tilesInAreaWithoutLevelThrowsNullPointerException() {
+  void tilesInAreaWithoutLevelReturnsEmptyList() {
     Resources.remove(ILevel.class);
 
-    assertThrows(
-        NullPointerException.class,
-        () -> LevelUtils.tilesInArea(new Coordinate(1, 3), new Coordinate(3, 1)));
+    assertTrue(LevelUtils.tilesInArea(new Coordinate(1, 3), new Coordinate(3, 1)).isEmpty());
   }
 
   @Test
