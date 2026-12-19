@@ -99,9 +99,25 @@ public final class DrawComponentFactory {
     DrawInfoData.AnimationConfigData animationConfig =
         Objects.requireNonNull(info.animationConfig(), "DrawInfoData.animationConfig is required.");
 
+    AnimationConfig config =
+        createAnimationConfig(
+            animationConfig, info.spritesheetConfig(), info.scaleX(), info.scaleY());
+
+    // TODO: Centralize texture/atlas resolution via AssetManager once available.
+    DrawComponent drawComponent = new DrawComponent(new SimpleIPath(texturePath), config);
+    applyDepth(info, drawComponent);
+    applyCurrentState(info, drawComponent);
+
+    return drawComponent;
+  }
+
+  private static AnimationConfig createAnimationConfig(
+      DrawInfoData.AnimationConfigData animationConfig,
+      DrawInfoData.SpritesheetConfigData spritesheetConfig,
+      Float scaleX,
+      Float scaleY) {
     AnimationConfig config;
-    if (info.spritesheetConfig() != null) {
-      DrawInfoData.SpritesheetConfigData spritesheetConfig = info.spritesheetConfig();
+    if (spritesheetConfig != null) {
       SpritesheetConfig sourceConfig =
           new SpritesheetConfig(
               spritesheetConfig.offsetX(),
@@ -120,19 +136,14 @@ public final class DrawComponentFactory {
     config.centered(animationConfig.centered());
     config.mirrored(animationConfig.mirrored());
 
-    if (info.scaleX() != null) {
-      config.scaleX(info.scaleX());
+    if (scaleX != null) {
+      config.scaleX(scaleX);
     }
-    if (info.scaleY() != null) {
-      config.scaleY(info.scaleY());
+    if (scaleY != null) {
+      config.scaleY(scaleY);
     }
 
-    // TODO: Centralize texture/atlas resolution via AssetManager once available.
-    DrawComponent drawComponent = new DrawComponent(new SimpleIPath(texturePath), config);
-    applyDepth(info, drawComponent);
-    applyCurrentState(info, drawComponent);
-
-    return drawComponent;
+    return config;
   }
 
   private static DrawComponent fromStateData(List<DrawInfoData.StateData> stateDataList) {
@@ -239,33 +250,12 @@ public final class DrawComponentFactory {
       throw new IllegalArgumentException("State animation config is required.");
     }
 
-    AnimationConfig config;
-    if (animationData.spritesheetConfig() != null) {
-      DrawInfoData.SpritesheetConfigData spritesheetConfig = animationData.spritesheetConfig();
-      SpritesheetConfig sourceConfig =
-          new SpritesheetConfig(
-              spritesheetConfig.offsetX(),
-              spritesheetConfig.offsetY(),
-              spritesheetConfig.rows(),
-              spritesheetConfig.columns(),
-              spritesheetConfig.spriteWidth(),
-              spritesheetConfig.spriteHeight());
-      config = new AnimationConfig(sourceConfig);
-    } else {
-      config = new AnimationConfig();
-    }
-
-    config.framesPerSprite(Math.max(1, animationConfig.framesPerSprite()));
-    config.isLooping(animationConfig.looping());
-    config.centered(animationConfig.centered());
-    config.mirrored(animationConfig.mirrored());
-
-    if (animationData.scaleX() != null) {
-      config.scaleX(animationData.scaleX());
-    }
-    if (animationData.scaleY() != null) {
-      config.scaleY(animationData.scaleY());
-    }
+    AnimationConfig config =
+        createAnimationConfig(
+            animationConfig,
+            animationData.spritesheetConfig(),
+            animationData.scaleX(),
+            animationData.scaleY());
 
     return new Animation(new SimpleIPath(texturePath), config);
   }
