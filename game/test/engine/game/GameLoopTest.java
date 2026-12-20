@@ -1,8 +1,10 @@
 package engine.game;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -18,8 +20,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.badlogic.gdx.Files;
 import com.badlogic.gdx.Gdx;
@@ -101,8 +101,8 @@ import java.lang.reflect.Method;
 import java.security.CodeSource;
 import java.security.SecureClassLoader;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -578,7 +578,8 @@ class GameLoopTest {
 
       setupClient.invoke(gameLoop);
 
-      ArgumentCaptor<ConnectionListener> listener = ArgumentCaptor.forClass(ConnectionListener.class);
+      ArgumentCaptor<ConnectionListener> listener =
+          ArgumentCaptor.forClass(ConnectionListener.class);
       verify(network).addConnectionListener(listener.capture());
       return listener.getValue();
     } finally {
@@ -786,9 +787,7 @@ class GameLoopTest {
     try (MockedStatic<Game> game = mockStatic(Game.class)) {
       game.when(Game::isMultiplayerClient).thenReturn(false);
 
-      assertThrows(
-          IllegalStateException.class,
-          GameLoop::prepareForMenuConnection);
+      assertThrows(IllegalStateException.class, GameLoop::prepareForMenuConnection);
     }
   }
 
@@ -1053,7 +1052,8 @@ class GameLoopTest {
     EntityState deleted = EntityState.builder().entityId(43).build();
     EntityState changed = EntityState.builder().entityId(41).position(new Point(2, 3)).build();
     LevelState level = new LevelState(Set.of());
-    SnapshotMessage baseline = new SnapshotMessage(10, List.of(previous, unchanged, deleted), level);
+    SnapshotMessage baseline =
+        new SnapshotMessage(10, List.of(previous, unchanged, deleted), level);
     state.rememberAppliedSnapshot(baseline);
     state.trackNetworkEntity(41);
     state.trackNetworkEntity(42);
@@ -1455,7 +1455,8 @@ class GameLoopTest {
     try (MockedStatic<Game> game = mockStatic(Game.class);
         MockedStatic<PrefabRuntime> prefabs = mockStatic(PrefabRuntime.class)) {
       game.when(Game::network).thenReturn(network);
-      prefabs.when(() -> PrefabRuntime.apply(invalid))
+      prefabs
+          .when(() -> PrefabRuntime.apply(invalid))
           .thenThrow(new IllegalArgumentException("Unregistered prefab type"));
       Method setupHandlers = GameLoop.class.getDeclaredMethod("setupMessageHandlers");
       setupHandlers.setAccessible(true);
@@ -1502,7 +1503,8 @@ class GameLoopTest {
         MockedStatic<DecoFactory> decorations = mockStatic(DecoFactory.class)) {
       configuration.when(PreRunConfiguration::isNetworkServer).thenReturn(true);
       configuration.when(PreRunConfiguration::multiplayerEnabled).thenReturn(true);
-      configuration.when(PreRunConfiguration::userOnLevelLoad)
+      configuration
+          .when(PreRunConfiguration::userOnLevelLoad)
           .thenReturn((Consumer<Boolean>) loadNotifications::add);
       soundTracker.when(SoundTracker::instance).thenReturn(sounds);
       levelChanges.when(LevelChangeEvent::currentLevel).thenReturn(change);

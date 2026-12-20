@@ -202,7 +202,8 @@ class PreRunConfigurationTest {
       IOException error =
           assertThrows(
               IOException.class,
-              () -> PreRunConfiguration.loadConfig(path, PreRunConfigurationTest.class, Game.class));
+              () ->
+                  PreRunConfiguration.loadConfig(path, PreRunConfigurationTest.class, Game.class));
 
       assertSame(readFailure, error);
       configuration.verify(

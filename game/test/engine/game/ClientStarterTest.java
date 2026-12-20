@@ -1,11 +1,11 @@
 package engine.game;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -20,7 +20,6 @@ import engine.utils.IVoidFunction;
 import engine.utils.components.path.IPath;
 import feature.entities.CharacterClass;
 import java.lang.reflect.Field;
-
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -30,8 +29,7 @@ class ClientStarterTest {
   @Test
   void initLocalizationRejectsNull() {
     // Arrange
-    ClientStarter.Builder builder = ClientStarter.builder(() -> {
-    });
+    ClientStarter.Builder builder = ClientStarter.builder(() -> {});
 
     // Act & Assert
     assertThrows(NullPointerException.class, () -> builder.initLocalization(null));
@@ -40,8 +38,7 @@ class ClientStarterTest {
   @Test
   void registerSettingsRejectsNull() {
     // Arrange
-    ClientStarter.Builder builder = ClientStarter.builder(() -> {
-    });
+    ClientStarter.Builder builder = ClientStarter.builder(() -> {});
 
     // Act & Assert
     assertThrows(NullPointerException.class, () -> builder.registerSettings(null));
@@ -54,16 +51,15 @@ class ClientStarterTest {
     SnapshotTranslator snapshotTranslator = mock(SnapshotTranslator.class);
     EntitySpawnStrategy entitySpawnStrategy = mock(EntitySpawnStrategy.class);
 
-    ServerStarter server = ServerStarter.builder(() -> {
-    })
-        .config(configFile, ClientStarterTest.class)
-        .snapshotTranslator(snapshotTranslator)
-        .entitySpawnStrategy(entitySpawnStrategy)
-        .build();
+    ServerStarter server =
+        ServerStarter.builder(() -> {})
+            .config(configFile, ClientStarterTest.class)
+            .snapshotTranslator(snapshotTranslator)
+            .entitySpawnStrategy(entitySpawnStrategy)
+            .build();
 
     // Act
-    ClientStarter client = ClientStarter.builder(server, () -> {
-    }).build();
+    ClientStarter client = ClientStarter.builder(server, () -> {}).build();
 
     // Assert
     Field configField = AbstractStarter.class.getDeclaredField("configFile");
@@ -81,8 +77,7 @@ class ClientStarterTest {
     Field keyboardField = AbstractStarter.class.getDeclaredField("keyboardConfigClasses");
     keyboardField.setAccessible(true);
     assertArrayEquals(
-        new Class<?>[] { ClientStarterTest.class },
-        (Class<?>[]) keyboardField.get(client));
+        new Class<?>[] {ClientStarterTest.class}, (Class<?>[]) keyboardField.get(client));
     assertNotSame(keyboardField.get(server), keyboardField.get(client));
   }
 
