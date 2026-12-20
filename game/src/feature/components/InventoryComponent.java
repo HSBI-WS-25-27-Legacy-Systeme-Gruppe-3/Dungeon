@@ -220,8 +220,14 @@ public final class InventoryComponent implements Component {
         item.getClass().getSimpleName(),
         this.getClass().getSimpleName(),
         other.getClass().getSimpleName());
-    if (!other.equals(this) && this.hasItem(item) && other.add(item))
-      return this.remove(item).isPresent();
+    if (other.equals(this)) return false;
+
+    // Keep the exact source slot even when another item compares equal.
+    for (int i = 0; i < inventory.length; i++) {
+      if (inventory[i] == item) {
+        return other.add(item) && remove(i).isPresent();
+      }
+    }
     return false;
   }
 
