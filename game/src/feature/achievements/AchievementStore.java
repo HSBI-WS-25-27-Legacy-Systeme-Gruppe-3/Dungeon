@@ -80,9 +80,15 @@ final class AchievementStore {
     if (loaded) {
       return;
     }
-    loaded = true;
-    loadDefinitions();
-    loadStatus();
+    try {
+      loadDefinitions();
+      loadStatus();
+      loaded = true;
+    } catch (RuntimeException e) {
+      definitions.clear();
+      unlockedAchievements.clear();
+      throw e;
+    }
   }
 
   private String normalizeDefinitionPath(String definitionPath) {

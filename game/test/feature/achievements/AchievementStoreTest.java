@@ -1,12 +1,16 @@
 package feature.achievements;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import engine.utils.JsonHandler;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -21,6 +25,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @Isolated("Reads achievement definitions through the global Gdx.files service")
 class AchievementStoreTest {
+
+  private static final String INVALID_DEFINITIONS =
+      """
+      {
+        "achievements": [
+          {"id":"first","imagePath":"first.png"},
+          {"imagePath":"invalid.png"},
+          {"id":"third","imagePath":"third.png"}
+        ]
+      }
+      """;
 
   @Test
   void constructorStoresDefinitionPath() throws Exception {
@@ -170,34 +185,89 @@ class AchievementStoreTest {
   }
 
   @Test
-  void preservesAlreadyLoadedDefinitionsWhenLaterEntryIsInvalid(@TempDir Path directory)
-      throws Exception {
+  void retriesLoadingAfterInvalidDefinition(@TempDir Path directory) throws Exception {
     Path definitions = directory.resolve("definitions.json");
     Path status = directory.resolve("status.json");
-    Files.writeString(
-        definitions,
-        """
-        {
-          "achievements": [
-            {"id":"first","imagePath":"first.png"},
-            {"imagePath":"invalid.png"},
-            {"id":"third","imagePath":"third.png"}
-          ]
-        }
-        """);
-    Files.writeString(status, "{\"unlocked\":[\"first\"]}");
+    Files.writeString(definitions, INVALID_DEFINITIONS);
+    Files.writeString(status, "{\"unlocked\":[\"third\"]}");
     AchievementStore store = new AchievementStore(definitions.toString(), status);
 
     IllegalArgumentException exception =
         assertThrows(IllegalArgumentException.class, store::hasDefinitions);
     assertEquals("Missing achievement field: id", exception.getMessage());
 
-    // A second load would pick up the replacement definition.
-    Files.writeString(definitions, "[{\"id\":\"first\",\"imagePath\":\"replacement.png\"}]");
-    assertEquals(
-        List.of(new Achievement("first.png", "first", false, true, false)),
-        store.achievementsForMenu());
-    assertTrue(store.definition("third").isEmpty());
+    Files.writeString(
+        definitions,
+        """
+        [
+          {"id":"second","imagePath":"second.png"},
+          {"id":"third","imagePath":"third.png"}
+        ]
+        """);
+    List<Achievement> reloaded = store.achievementsForMenu();
+    assertAll(
+        () ->
+            assertEquals(
+                List.of(
+                    new Achievement("second.png", "second", false, true, false),
+                    new Achievement("third.png", "third", false, true, false)),
+                reloaded),
+        () -> assertTrue(store.isUnlocked("third"), "Expected the saved unlock for third"),
+        () -> assertFalse(store.isUnlocked("second")));
+  }
+
+  @Test
+  void retriesLoadingAfterStatusReadFailure(@TempDir Path directory) throws Exception {
+    Path definitions = directory.resolve("definitions.json");
+    Path status = directory.resolve("status.json");
+    Files.writeString(definitions, "[{\"id\":\"first\",\"imagePath\":\"icon.png\"}]");
+    // Invalid UTF-8 fails during reading, before malformed JSON could be ignored.
+    Files.write(status, new byte[] {(byte) 0xC3, 0x28});
+    AchievementStore store = new AchievementStore(definitions.toString(), status);
+
+    assertThrows(UncheckedIOException.class, store::hasDefinitions);
+
+    Files.writeString(status, "{\"unlocked\":[\"first\"]}");
+    assertTrue(store.isUnlocked("first"), "Expected the saved unlock after repairing the status");
+  }
+
+  @Test
+  void doesNotOverwriteStatusAfterFailedLoading(@TempDir Path directory) throws Exception {
+    Path definitions = directory.resolve("definitions.json");
+    Path status = directory.resolve("status.json");
+    Files.writeString(definitions, INVALID_DEFINITIONS);
+    Files.writeString(status, "{\"unlocked\":[\"third\"]}");
+    byte[] originalStatus = Files.readAllBytes(status);
+    AchievementStore store = new AchievementStore(definitions.toString(), status);
+
+    assertThrows(IllegalArgumentException.class, store::hasDefinitions);
+
+    // Check the bytes even if the unlock unexpectedly succeeds.
+    assertAll(
+        () -> assertThrows(IllegalArgumentException.class, () -> store.unlock("first")),
+        () -> {
+          byte[] actualStatus = Files.readAllBytes(status);
+          assertArrayEquals(
+              originalStatus,
+              actualStatus,
+              () -> "Status after unlock: " + new String(actualStatus, StandardCharsets.UTF_8));
+        });
+  }
+
+  @Test
+  void doesNotReloadAfterSuccessfulInitialization(@TempDir Path directory) throws Exception {
+    Path definitions = directory.resolve("definitions.json");
+    Path status = directory.resolve("status.json");
+    AchievementStore store = new AchievementStore(definitions.toString(), status);
+
+    Files.writeString(definitions, "[{\"id\":\"first\",\"imagePath\":\"icon.png\"}]");
+    Files.writeString(status, "{\"unlocked\":[]}");
+    assertEquals(List.of(achievement("first")), store.achievementsForMenu());
+    assertFalse(store.isUnlocked("first"));
+
+    Files.writeString(definitions, "[{\"id\":\"second\",\"imagePath\":\"icon.png\"}]");
+    Files.writeString(status, "{\"unlocked\":[\"first\"]}");
+    assertEquals(List.of(achievement("first")), store.achievementsForMenu());
     assertFalse(store.isUnlocked("first"));
   }
 
