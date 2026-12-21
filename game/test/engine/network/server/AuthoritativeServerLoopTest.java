@@ -85,6 +85,7 @@ public class AuthoritativeServerLoopTest {
 
     Res<ILevel> res = mock(Res.class);
     when(res.version()).thenReturn(1L, 1L);
+    serverLoop.stop();
     initializeAuthoritativeServerLoopWithMockedRes(res);
 
     ClientState firstClient = mock(ClientState.class);
@@ -123,6 +124,7 @@ public class AuthoritativeServerLoopTest {
 
     Res<ILevel> res = mock(Res.class);
     when(res.version()).thenReturn(1L, 2L);
+    serverLoop.stop();
     initializeAuthoritativeServerLoopWithMockedRes(res);
 
     ClientState firstClient = mock(ClientState.class);
