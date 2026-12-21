@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import engine.sound.player.ISoundPlayer.SoundUpdate;
 import java.util.Optional;
@@ -57,12 +58,13 @@ public class NoSoundPlayerTest {
     play(2, second);
 
     player.update(0.01f);
-    player.update(0.01f);
-
     verify(first).run();
     verify(second).run();
     assertTrue(player.get(1).isEmpty());
     assertTrue(player.get(2).isEmpty());
+
+    player.update(0.01f);
+    verifyNoMoreInteractions(first, second);
   }
 
   @Test

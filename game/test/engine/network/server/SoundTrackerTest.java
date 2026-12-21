@@ -136,12 +136,13 @@ public class SoundTrackerTest {
     tracker.registerOnFinished(SOUND_ID, second);
 
     tracker.notifySoundFinished(SOUND_ID);
-    tracker.notifySoundFinished(SOUND_ID);
-
     verify(first).run();
     verify(second).run();
     assertFalse(tracker.isTracked(SOUND_ID));
     assertFalse(tracker.canReport(CLIENT_A, SOUND_ID));
+
+    tracker.notifySoundFinished(SOUND_ID);
+    verifyNoMoreInteractions(first, second);
   }
 
   @Test

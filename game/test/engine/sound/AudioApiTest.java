@@ -16,6 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import engine.Entity;
 import engine.Game;
@@ -28,7 +29,6 @@ import engine.network.messages.s2c.SoundPlayMessage;
 import engine.network.messages.s2c.SoundStopMessage;
 import engine.network.server.SoundTracker;
 import engine.utils.Point;
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
@@ -60,22 +60,21 @@ public class AudioApiTest {
   private MockedStatic<NetworkUtils> networkUtils;
 
   @BeforeEach
-  void setup() throws ReflectiveOperationException {
+  void setup() {
     networkHandlerReset.before();
     configurationReset.before();
     SoundTracker.instance().clear();
-    forgetSoundHub();
 
     network = mock(INetworkHandler.class);
     MockNetworkHandler.useNetworkHandler(network);
     audio = new AudioApi();
+    forgetSoundHub();
   }
 
   @AfterEach
-  void cleanup() throws ReflectiveOperationException {
+  void cleanup() {
     if (networkUtils != null) networkUtils.close();
     SoundTracker.instance().clear();
-    forgetSoundHub();
     configurationReset.after();
     networkHandlerReset.after();
   }
@@ -95,12 +94,11 @@ public class AudioApiTest {
 
   /**
    * The id of the SoundHub is static. {@link CleanGame} restarts the entity ids for every test, so
-   * an old id could belong to another entity.
+   * the id from an earlier test could belong to another entity. Creating and removing a hub
+   * replaces it with an id that is not used again in this test.
    */
-  private static void forgetSoundHub() throws ReflectiveOperationException {
-    Field hubId = AudioApi.class.getDeclaredField("currentSoundHubId");
-    hubId.setAccessible(true);
-    hubId.set(null, null);
+  private void forgetSoundHub() {
+    Game.remove(audio.ensureSoundHub());
   }
 
   private static Entity entityInGame() {
@@ -314,10 +312,11 @@ public class AudioApiTest {
     audio.registerOnFinished(7, second);
 
     audio.notifySoundFinished(7);
-    audio.notifySoundFinished(7);
-
     verify(first).run();
     verify(second).run();
+
+    audio.notifySoundFinished(7);
+    verifyNoMoreInteractions(first, second);
   }
 
   @Test
@@ -403,9 +402,10 @@ public class AudioApiTest {
     audio.registerOnFinished(id, callback);
 
     audio.notifySoundFinished(id);
-    audio.notifySoundFinished(id);
-
     verify(callback).run();
+
+    audio.notifySoundFinished(id);
+    verifyNoMoreInteractions(callback);
   }
 
   @Test
