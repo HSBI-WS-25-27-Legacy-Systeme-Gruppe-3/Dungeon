@@ -138,8 +138,8 @@ public class EventScheduler extends System {
       if (currentTime < scheduledAction.executeAt) {
         break; // No more actions to execute
       }
-      scheduledAction.action.execute();
       scheduledActions.poll(); // Remove the action from the queue
+      scheduledAction.action.execute();
     }
   }
 
