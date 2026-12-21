@@ -121,13 +121,12 @@ public class EventScheduler extends System {
   }
 
   /**
-   * Executes the scheduled actions.
+   * Executes all scheduled actions whose execution time has been reached.
    *
-   * <p>This method is called to process all the scheduled actions. It first gets the current time,
-   * then it starts iterating over the scheduled actions. For each scheduled action, it checks if
-   * the current time is greater than or equal to the execution time of the action. If it is, it
-   * applies the effect of the action and removes the action from the list of scheduled actions.
-   * After all actions have been processed, it ends the iteration over the scheduled actions.
+   * <p>Each action is removed from the queue before it is executed. If an exception occurs during
+   * execution, the action is not added back to the queue and will not be automatically executed
+   * again. This prevents repeated execution of failed actions and potential unintended side
+   * effects.
    */
   @Override
   public void execute() {
