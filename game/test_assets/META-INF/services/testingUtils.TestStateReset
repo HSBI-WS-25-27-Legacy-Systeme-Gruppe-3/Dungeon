@@ -6,3 +6,6 @@ testingUtils.InputReset
 testingUtils.IdentifierReset
 testingUtils.TrackingReset
 testingUtils.CallbackReset
+testingUtils.NetworkHandlerReset
+testingUtils.PlayClockReset
+testingUtils.PreRunConfigurationReset

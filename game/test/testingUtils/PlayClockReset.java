@@ -10,9 +10,10 @@ import java.util.Collection;
 import java.util.Map;
 
 /** Setzt vor jedem Test die Spieluhr und den Tick-Zähler auf ihren Anfangszustand. */
-public final class PlayClockReset {
+public final class PlayClockReset implements TestStateReset {
 
   /** Setzt {@link Game#playClock()} und {@link Game#currentTick()} zurück. */
+  @Override
   public void before() {
     reset(Game.playClock());
     try {
@@ -25,6 +26,7 @@ public final class PlayClockReset {
   }
 
   /** Nach dem Test ist nichts zu tun, der nächste Test setzt die Uhr wieder zurück. */
+  @Override
   public void after() {}
 
   /**
