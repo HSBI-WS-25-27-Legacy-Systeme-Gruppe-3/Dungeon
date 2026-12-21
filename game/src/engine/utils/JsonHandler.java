@@ -597,7 +597,6 @@ public class JsonHandler {
     return backslashCount;
   }
 
-
   /**
    * Escapes special characters in a string for use in JSON.
    *
