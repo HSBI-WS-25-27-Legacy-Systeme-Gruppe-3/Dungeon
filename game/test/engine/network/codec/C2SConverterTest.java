@@ -32,6 +32,7 @@ import engine.utils.Vector2;
 import feature.entities.CharacterClass;
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -523,6 +524,74 @@ public class C2SConverterTest {
     assertEquals(99, value.count());
   }
 
+  /** Verifies that every built-in dialog response payload type survives the roundtrip. */
+  @Test
+  public void testDialogResponseValuePayloadsRoundTrip() {
+    List<DialogResponseMessage.Payload> payloads =
+        List.of(
+            new DialogResponseMessage.StringValue("text"),
+            new DialogResponseMessage.IntValue(42),
+            new DialogResponseMessage.LongValue(9_000_000_000L),
+            new DialogResponseMessage.FloatValue(1.5f),
+            new DialogResponseMessage.DoubleValue(2.25),
+            new DialogResponseMessage.BoolValue(true));
+
+    for (DialogResponseMessage.Payload payload : payloads) {
+      DialogResponseMessage message = new DialogResponseMessage("dialog-3", "onSubmit", payload);
+
+      DialogResponseMessage roundTrip =
+          DIALOG_RESPONSE_CONVERTER.fromProto(DIALOG_RESPONSE_CONVERTER.toProto(message));
+
+      assertEquals(message, roundTrip);
+    }
+  }
+
+  /** Verifies that string list and int list payloads survive the roundtrip. */
+  @Test
+  public void testDialogResponseListPayloadsRoundTrip() {
+    DialogResponseMessage strings =
+        new DialogResponseMessage(
+            "dialog-4", "onSelect", new DialogResponseMessage.StringList(new String[] {"a", "b"}));
+    DialogResponseMessage ints =
+        new DialogResponseMessage(
+            "dialog-5", "onSelect", new DialogResponseMessage.IntList(new int[] {3, 1, 2}));
+
+    DialogResponseMessage stringsRoundTrip =
+        DIALOG_RESPONSE_CONVERTER.fromProto(DIALOG_RESPONSE_CONVERTER.toProto(strings));
+    DialogResponseMessage intsRoundTrip =
+        DIALOG_RESPONSE_CONVERTER.fromProto(DIALOG_RESPONSE_CONVERTER.toProto(ints));
+
+    assertArrayEquals(
+        new String[] {"a", "b"},
+        stringsRoundTrip.payloadAs(DialogResponseMessage.StringList.class).values());
+    assertArrayEquals(
+        new int[] {3, 1, 2}, intsRoundTrip.payloadAs(DialogResponseMessage.IntList.class).values());
+  }
+
+  /** Verifies that a payload type without registered codec cannot be encoded. */
+  @Test
+  public void testDialogResponseUnregisteredPayloadFails() {
+    DialogResponseMessage message =
+        new DialogResponseMessage("dialog-6", "onCustom", new UnregisteredPayload("x"));
+
+    assertThrows(IllegalArgumentException.class, () -> DIALOG_RESPONSE_CONVERTER.toProto(message));
+  }
+
+  /** Verifies that a custom value with unknown type id cannot be decoded. */
+  @Test
+  public void testDialogResponseUnknownCustomTypeIdFails() {
+    engine.network.proto.c2s.DialogResponseMessage proto =
+        engine.network.proto.c2s.DialogResponseMessage.newBuilder()
+            .setDialogId("dialog-7")
+            .setCallbackKey("onCustom")
+            .setCustomValue(
+                engine.network.proto.common.CustomValue.newBuilder()
+                    .setTypeId("C2SConverterTestUnknown"))
+            .build();
+
+    assertThrows(IllegalArgumentException.class, () -> DIALOG_RESPONSE_CONVERTER.fromProto(proto));
+  }
+
   /** Verifies UDP registration conversion. */
   @Test
   public void testRegisterUdpRoundTrip() {
@@ -644,4 +713,6 @@ public class C2SConverterTest {
   private record TestPayload(String label, int count) implements DialogResponseMessage.Payload {}
 
   private record TestData(String label, int count) implements Serializable {}
+
+  private record UnregisteredPayload(String value) implements DialogResponseMessage.Payload {}
 }
