@@ -36,6 +36,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import testingUtils.CleanGame;
+import testingUtils.TestLevels;
 
 /** Tests for {@link LevelUtils} class. */
 @CleanGame
@@ -44,9 +45,9 @@ public class LevelUtilsTest {
   // default layout:
   //
   // W W W W W W W
-  // W F F F W F W
-  // W F E F W H W
   // W F F F W D W
+  // W F E F W H W
+  // W F F F W F W
   // W W W W W W W
 
   private DungeonLevel level;
@@ -54,29 +55,7 @@ public class LevelUtilsTest {
   @BeforeEach
   void setup() {
     Game.add(new LevelSystem());
-    level = level("WWWWWWW", "WFFFWFW", "WFEFWHW", "WFFFWDW", "WWWWWWW");
-    Game.currentLevel(level);
-  }
-
-  private static DungeonLevel level(String... rows) {
-    LevelElement[][] layout = new LevelElement[rows.length][];
-
-    for (int y = 0; y < rows.length; y++) {
-      layout[y] = new LevelElement[rows[y].length()];
-
-      for (int x = 0; x < rows[y].length(); x++) {
-        layout[y][x] =
-            switch (rows[y].charAt(x)) {
-              case 'F' -> LevelElement.FLOOR;
-              case 'E' -> LevelElement.EXIT;
-              case 'D' -> LevelElement.DOOR;
-              case 'H' -> LevelElement.HOLE;
-              default -> LevelElement.WALL;
-            };
-      }
-    }
-
-    return new DungeonLevel(layout, DesignLabel.DEFAULT);
+    level = TestLevels.fromAscii("WWWWWWW", "WFFFWDW", "WFEFWHW", "WFFFWFW", "WWWWWWW");
   }
 
   private static Entity entityAt(float x, float y) {
@@ -439,7 +418,7 @@ public class LevelUtilsTest {
 
   @Test
   void randomAccessibleTileInRangeAsPointSelectsFloorInsteadOfInaccessibleCenter() {
-    Game.currentLevel(level("WWW", "WFW", "WWW"));
+    TestLevels.fromAscii("WWW", "WFW", "WWW");
 
     Optional<Point> selected =
         LevelUtils.randomAccessibleTileInRangeAsPoint(new Point(0.5f, 1.5f), 1);
@@ -508,7 +487,7 @@ public class LevelUtilsTest {
 
   @Test
   void freeTileNoFreeTile() {
-    Game.currentLevel(level("WWW", "WWW", "WWW"));
+    TestLevels.fromAscii("WWW", "WWW", "WWW");
     assertTrue(LevelUtils.freeTile().isEmpty());
   }
 

@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Pixmap.Format;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.TimeUtils;
+import engine.utils.logging.DungeonLogger;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -17,6 +18,8 @@ import java.util.Set;
  * time.
  */
 public class FrameBufferPool implements Disposable {
+
+  private static final DungeonLogger LOGGER = DungeonLogger.getLogger(FrameBufferPool.class);
 
   private static FrameBufferPool instance;
 
@@ -95,7 +98,7 @@ public class FrameBufferPool implements Disposable {
     if (!inUseFbos.remove(fbo)) {
       // Log error: Trying to free an FBO not currently tracked as 'in use'.
       // This might indicate a double-free or a managed resource being freed incorrectly.
-      System.err.println("Warning: Attempted to free an FBO not marked as 'in use'.");
+      LOGGER.warn("Attempted to free an FBO not marked as 'in use'.");
       return;
     }
 

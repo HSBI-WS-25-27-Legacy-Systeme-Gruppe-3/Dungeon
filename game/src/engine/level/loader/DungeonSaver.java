@@ -6,6 +6,7 @@ import engine.Game;
 import engine.level.DungeonLevel;
 import engine.level.elements.ILevel;
 import engine.utils.ClipboardUtil;
+import engine.utils.logging.DungeonLogger;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.Charset;
@@ -19,6 +20,8 @@ import java.nio.file.StandardCopyOption;
  * @see DungeonLoader
  */
 public class DungeonSaver {
+
+  private static final DungeonLogger LOGGER = DungeonLogger.getLogger(DungeonSaver.class);
 
   /**
    * Saves the current dungeon and copies its serialized representation to the system clipboard.
@@ -38,11 +41,11 @@ public class DungeonSaver {
   public static void saveCurrentDungeon(String filePath, boolean copyToClipboard) {
     ILevel currentLevel = Game.currentLevel().orElse(null);
     if (currentLevel == null) {
-      System.out.println("No level to save.");
+      LOGGER.warn("No level to save.");
       return;
     }
     if (!(currentLevel instanceof DungeonLevel dunLevel)) {
-      System.out.println("Current level is not a DungeonLevel. Cannot save.");
+      LOGGER.warn("Current level is not a DungeonLevel. Cannot save.");
       return;
     }
     String output = LevelParser.serializeLevel(dunLevel);
@@ -52,9 +55,9 @@ public class DungeonSaver {
 
       try {
         saveLevelFile(file, output);
-        System.out.println("Level successfully saved: " + file.path());
+        LOGGER.info("Level successfully saved: {}", file.path());
       } catch (Exception e) {
-        e.printStackTrace();
+        LOGGER.error("Failed to save level to {}", file.path(), e);
       }
     }
   }
