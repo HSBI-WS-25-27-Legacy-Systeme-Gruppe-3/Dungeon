@@ -1,0 +1,2 @@
+Method <engine.network.codec.ShaderComponentCodec.fromState(engine.network.messages.s2c.ShaderComponentState$ShaderEntryState)> calls constructor <rooms.systemRecovery.util.shaders.SystemRecoveryAlarmShader.<init>()> in (ShaderComponentCodec.java:165)
+Method <engine.network.codec.ShaderComponentCodec.toState(java.lang.String, int, engine.utils.components.draw.shader.AbstractShader)> checks instanceof <rooms.systemRecovery.util.shaders.SystemRecoveryAlarmShader> in (ShaderComponentCodec.java:139)
