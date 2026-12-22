@@ -160,31 +160,32 @@ public final class Intersections {
     // If both points are outside on the same side, no collision
     if (startSector.and(endSector) != PointSector.CENTER) return false;
 
-    PointSector combinedSectors = startSector.or(endSector);
+    // Keep the combined bitmask, even if it is not a predefined sector.
+    int combinedSectors = startSector.value() | endSector.value();
 
     // --- TOP edge (y = rectY + rectHeight) ---
-    if (combinedSectors.and(PointSector.TOP) != PointSector.CENTER) {
+    if ((combinedSectors & PointSector.TOP.value()) != 0) {
       Point edgeStart = new Point(rectX, rectY + rectHeight);
       Point edgeEnd = new Point(rectX + rectWidth, rectY + rectHeight);
       if (lineCheck(edgeStart, edgeEnd, lineStart, lineEnd)) return true;
     }
 
     // --- BOTTOM edge (y = rectY) ---
-    if (combinedSectors.and(PointSector.BOTTOM) != PointSector.CENTER) {
+    if ((combinedSectors & PointSector.BOTTOM.value()) != 0) {
       Point edgeStart = new Point(rectX, rectY);
       Point edgeEnd = new Point(rectX + rectWidth, rectY);
       if (lineCheck(edgeStart, edgeEnd, lineStart, lineEnd)) return true;
     }
 
     // --- LEFT edge (x = rectX) ---
-    if (combinedSectors.and(PointSector.LEFT) != PointSector.CENTER) {
+    if ((combinedSectors & PointSector.LEFT.value()) != 0) {
       Point edgeStart = new Point(rectX, rectY);
       Point edgeEnd = new Point(rectX, rectY + rectHeight);
       if (lineCheck(edgeStart, edgeEnd, lineStart, lineEnd)) return true;
     }
 
     // --- RIGHT edge (x = rectX + rectWidth) ---
-    if (combinedSectors.and(PointSector.RIGHT) != PointSector.CENTER) {
+    if ((combinedSectors & PointSector.RIGHT.value()) != 0) {
       Point edgeStart = new Point(rectX + rectWidth, rectY);
       Point edgeEnd = new Point(rectX + rectWidth, rectY + rectHeight);
       if (lineCheck(edgeStart, edgeEnd, lineStart, lineEnd)) return true;
@@ -316,10 +317,6 @@ public final class Intersections {
 
     public PointSector and(PointSector other) {
       return fromValue(this.value & other.value);
-    }
-
-    public PointSector or(PointSector other) {
-      return fromValue(this.value | other.value);
     }
 
     public static PointSector fromValue(int value) {
