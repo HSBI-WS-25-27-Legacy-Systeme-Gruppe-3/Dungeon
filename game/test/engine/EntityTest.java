@@ -61,7 +61,6 @@ public class EntityTest {
   /** WTF? . */
   @Test
   public void removeComponent() {
-    entity = null;
     entity.remove(testComponent.getClass());
     assertTrue(entity.fetch(testComponent.getClass()).isEmpty());
   }
