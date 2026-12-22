@@ -12,7 +12,7 @@ import java.util.Optional;
  * Setzt vor jedem Test die Multiplayer-Einstellungen und die Charakterauswahl auf die Standardwerte
  * und stellt danach die alten Werte wieder her.
  */
-public final class PreRunConfigurationReset {
+public final class PreRunConfigurationReset implements TestStateReset {
 
   private boolean multiplayerEnabled;
   private boolean networkServer;
@@ -20,6 +20,7 @@ public final class PreRunConfigurationReset {
   private Map<String, CharacterClass> assignments;
 
   /** Merkt sich die aktuellen Werte und setzt die Standardwerte. */
+  @Override
   public void before() {
     multiplayerEnabled = PreRunConfiguration.multiplayerEnabled();
     networkServer = PreRunConfiguration.isNetworkServer();
@@ -33,6 +34,7 @@ public final class PreRunConfigurationReset {
   }
 
   /** Stellt die Werte von vor dem Test wieder her. */
+  @Override
   public void after() {
     PreRunConfiguration.multiplayerEnabled(multiplayerEnabled);
     PreRunConfiguration.isNetworkServer(networkServer);
