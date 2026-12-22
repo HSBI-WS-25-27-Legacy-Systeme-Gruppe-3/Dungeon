@@ -41,3 +41,16 @@ jobs:
             game/build/test-results/test/*.xml
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: 'game/build/test-results/test/TEST-*.xml'
+          check_name: 'Engine unit tests results'
+          # Summary Output nur unter Job Run (nicht unter "Checks" Liste im PR, das bräuchte weitere Rechte)
+          annotate_only: true
+          detailed_summary: true
+          # Grund für fehlgeschlagenen Test in Summary anzeigen
+          failed_summary_logs: true
+          include_passed: false
