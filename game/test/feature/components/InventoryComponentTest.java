@@ -2,6 +2,8 @@ package feature.components;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -15,6 +17,7 @@ import engine.utils.components.path.SimpleIPath;
 import feature.inventory.Item;
 import java.util.Arrays;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -217,6 +220,95 @@ public class InventoryComponentTest {
     assertTrue(Arrays.asList(ic.items()).contains(item));
     assertFalse(ic.transfer(item, ic));
     assertTrue(Arrays.asList(ic.items()).contains(item));
+  }
+
+  /** A successful transfer must move the selected item instance to the destination inventory. */
+  @Test
+  public void transferMovesExactItemBetweenInventories() {
+    InventoryComponent source = new InventoryComponent(2);
+    InventoryComponent destination = new InventoryComponent(2);
+    Item item = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    assertTrue(source.add(item));
+
+    assertTrue(source.transfer(item, destination));
+
+    assertEquals(0, source.count());
+    assertTrue(source.get(0).isEmpty());
+    assertEquals(1, destination.count());
+    assertSame(item, destination.get(0).orElseThrow());
+  }
+
+  /** A transfer must remove the chosen slot even when other items compare equal. */
+  @Test
+  public void transferRemovesOnlySelectedEqualItemInstance() {
+    InventoryComponent source = new InventoryComponent(3);
+    InventoryComponent destination = new InventoryComponent(2);
+    Item first = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    Item selected = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    Item last = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    Item existing = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    assertEquals(first, selected);
+    assertEquals(last, selected);
+    assertEquals(existing, selected);
+    assertNotSame(first, selected);
+    assertNotSame(last, selected);
+    assertTrue(source.add(first));
+    assertTrue(source.add(selected));
+    assertTrue(source.add(last));
+    assertTrue(destination.add(existing));
+    AtomicReference<Item> removed = new AtomicReference<>();
+    source.onItemRemoved(removed::set);
+
+    assertTrue(source.transfer(selected, destination));
+
+    assertEquals(2, source.count());
+    assertSame(first, source.get(0).orElse(null));
+    assertTrue(source.get(1).isEmpty());
+    assertSame(last, source.get(2).orElseThrow());
+    assertEquals(2, destination.count());
+    assertSame(existing, destination.get(0).orElseThrow());
+    assertSame(selected, destination.get(1).orElseThrow());
+    assertSame(selected, removed.get());
+  }
+
+  /** A full destination must leave the selected and other equal instances in place. */
+  @Test
+  public void transferToFullInventoryPreservesEqualItemInstances() {
+    InventoryComponent source = new InventoryComponent(2);
+    InventoryComponent destination = new InventoryComponent(1);
+    Item first = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    Item selected = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    Item existing = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    assertEquals(first, selected);
+    assertTrue(source.add(first));
+    assertTrue(source.add(selected));
+    assertTrue(destination.add(existing));
+
+    assertFalse(source.transfer(selected, destination));
+
+    assertEquals(2, source.count());
+    assertSame(first, source.get(0).orElse(null));
+    assertSame(selected, source.get(1).orElseThrow());
+    assertEquals(1, destination.count());
+    assertSame(existing, destination.get(0).orElseThrow());
+  }
+
+  /** An equal but absent item instance cannot be transferred. */
+  @Test
+  public void transferRejectsEqualItemInstanceNotInSource() {
+    InventoryComponent source = new InventoryComponent(1);
+    InventoryComponent destination = new InventoryComponent(1);
+    Item stored = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    Item absent = new Item("Key", "Test key", new Animation(MISSING_TEXTURE));
+    assertEquals(stored, absent);
+    assertNotSame(stored, absent);
+    assertTrue(source.add(stored));
+
+    assertFalse(source.transfer(absent, destination));
+
+    assertEquals(1, source.count());
+    assertSame(stored, source.get(0).orElseThrow());
+    assertEquals(0, destination.count());
   }
 
   /**
