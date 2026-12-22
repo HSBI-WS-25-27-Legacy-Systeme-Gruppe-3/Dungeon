@@ -37,7 +37,6 @@ public class MultiplayerServer {
     PreRunConfiguration.multiplayerEnabled(true);
     PreRunConfiguration.isNetworkServer(true);
     DungeonLoader.addLevel(Tuple.of("playground", DungeonLevel.class));
-
     Game.userOnSetup(MultiplayerServer::onSetup);
     Game.userOnFrame(MultiplayerServer::onFrame);
 
