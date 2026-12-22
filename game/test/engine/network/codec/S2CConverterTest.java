@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import engine.components.PlayerComponent;
 import engine.components.PositionComponent;
 import engine.level.utils.Coordinate;
+import engine.network.codec.converters.s2c.CharacterOptionsConverter;
 import engine.network.codec.converters.s2c.ConnectAckConverter;
 import engine.network.codec.converters.s2c.ConnectRejectConverter;
 import engine.network.codec.converters.s2c.DebugPongConverter;
@@ -24,11 +25,14 @@ import engine.network.codec.converters.s2c.EntityStateConverter;
 import engine.network.codec.converters.s2c.GameOverConverter;
 import engine.network.codec.converters.s2c.InitialWorldCompleteConverter;
 import engine.network.codec.converters.s2c.LevelChangeConverter;
+import engine.network.codec.converters.s2c.PrefabChangeConverter;
 import engine.network.codec.converters.s2c.QuestLogStateConverter;
 import engine.network.codec.converters.s2c.RegisterAckConverter;
+import engine.network.codec.converters.s2c.ShaderTargetStateConverter;
 import engine.network.codec.converters.s2c.SnapshotConverter;
 import engine.network.codec.converters.s2c.SoundPlayConverter;
 import engine.network.codec.converters.s2c.SoundStopConverter;
+import engine.network.messages.s2c.CharacterOptions;
 import engine.network.messages.s2c.ConnectAck;
 import engine.network.messages.s2c.ConnectReject;
 import engine.network.messages.s2c.DebugPong;
@@ -49,8 +53,11 @@ import engine.network.messages.s2c.InventorySlotState;
 import engine.network.messages.s2c.ItemState;
 import engine.network.messages.s2c.LevelChangeEvent;
 import engine.network.messages.s2c.LevelState;
+import engine.network.messages.s2c.PrefabChangeMessage;
 import engine.network.messages.s2c.QuestLogStateMessage;
 import engine.network.messages.s2c.RegisterAck;
+import engine.network.messages.s2c.ShaderComponentState;
+import engine.network.messages.s2c.ShaderTargetStateMessage;
 import engine.network.messages.s2c.SnapshotMessage;
 import engine.network.messages.s2c.SoundPlayMessage;
 import engine.network.messages.s2c.SoundStopMessage;
@@ -59,6 +66,7 @@ import engine.utils.Direction;
 import engine.utils.Point;
 import engine.utils.Vector2;
 import engine.utils.components.draw.DrawInfoData;
+import feature.entities.CharacterClass;
 import feature.hud.dialogs.DialogContext;
 import feature.hud.dialogs.DialogContextKeys;
 import feature.hud.dialogs.DialogType;
@@ -66,6 +74,7 @@ import feature.inventory.HealthPotionType;
 import feature.inventory.Item;
 import feature.inventory.items.ItemKey;
 import feature.inventory.items.ItemPotionHealth;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -103,6 +112,11 @@ public class S2CConverterTest {
   private static final DebugPongConverter DEBUG_PONG_CONVERTER = new DebugPongConverter();
   private static final InitialWorldCompleteConverter INITIAL_WORLD_COMPLETE_CONVERTER =
       new InitialWorldCompleteConverter();
+  private static final CharacterOptionsConverter CHARACTER_OPTIONS_CONVERTER =
+      new CharacterOptionsConverter();
+  private static final PrefabChangeConverter PREFAB_CHANGE_CONVERTER = new PrefabChangeConverter();
+  private static final ShaderTargetStateConverter SHADER_TARGET_STATE_CONVERTER =
+      new ShaderTargetStateConverter();
 
   private static DrawInfoData createDrawInfo() {
     DrawInfoData.AnimationConfigData animationConfig =
@@ -490,6 +504,59 @@ public class S2CConverterTest {
     assertTrue(roundTrip.levelStateDeltaOptional().isPresent());
   }
 
+  /** Verifies that every cleared entity state field survives the delta snapshot roundtrip. */
+  @Test
+  public void testDeltaSnapshotAllClearedFieldsRoundTrip() {
+    EntityDelta entityDelta =
+        new EntityDelta(
+            6, EntityState.builder().entityId(6).build(), EnumSet.allOf(EntityStateField.class));
+    DeltaSnapshotMessage message =
+        new DeltaSnapshotMessage(10, 11, List.of(entityDelta), List.of(), null);
+
+    DeltaSnapshotMessage roundTrip =
+        DELTA_SNAPSHOT_CONVERTER.fromProto(DELTA_SNAPSHOT_CONVERTER.toProto(message));
+
+    assertEquals(
+        EnumSet.allOf(EntityStateField.class), roundTrip.entityDeltas().getFirst().clearedFields());
+    assertFalse(roundTrip.levelStateDeltaOptional().isPresent());
+  }
+
+  /** Verifies that unknown cleared fields are ignored when reading a delta snapshot. */
+  @Test
+  public void testDeltaSnapshotIgnoresUnknownClearedFields() {
+    engine.network.proto.s2c.DeltaSnapshotMessage proto =
+        engine.network.proto.s2c.DeltaSnapshotMessage.newBuilder()
+            .setBaseTick(20)
+            .setServerTick(21)
+            .addEntityDeltas(
+                engine.network.proto.s2c.EntityDelta.newBuilder()
+                    .setEntityId(7)
+                    .addClearedFields(
+                        engine.network.proto.s2c.EntityStateField.ENTITY_STATE_FIELD_UNSPECIFIED)
+                    .addClearedFieldsValue(999)
+                    .addClearedFields(
+                        engine.network.proto.s2c.EntityStateField.ENTITY_STATE_FIELD_POSITION))
+            .build();
+
+    DeltaSnapshotMessage roundTrip = DELTA_SNAPSHOT_CONVERTER.fromProto(proto);
+
+    assertEquals(
+        Set.of(EntityStateField.POSITION), roundTrip.entityDeltas().getFirst().clearedFields());
+  }
+
+  /** Verifies that a delta without changed state still keeps its entity id. */
+  @Test
+  public void testDeltaSnapshotWithoutChangedState() {
+    engine.network.proto.s2c.DeltaSnapshotMessage proto =
+        engine.network.proto.s2c.DeltaSnapshotMessage.newBuilder()
+            .addEntityDeltas(engine.network.proto.s2c.EntityDelta.newBuilder().setEntityId(8))
+            .build();
+
+    DeltaSnapshotMessage roundTrip = DELTA_SNAPSHOT_CONVERTER.fromProto(proto);
+
+    assertEquals(8, roundTrip.entityDeltas().getFirst().changedState().entityId());
+  }
+
   /** Verifies game over conversion roundtrip. */
   @Test
   public void testGameOverRoundTrip() {
@@ -706,5 +773,96 @@ public class S2CConverterTest {
     InitialWorldComplete roundTrip = INITIAL_WORLD_COMPLETE_CONVERTER.fromProto(proto);
 
     assertEquals(message, roundTrip);
+  }
+
+  /** Verifies character options conversion with several classes. */
+  @Test
+  public void testCharacterOptionsRoundTrip() {
+    CharacterOptions message =
+        new CharacterOptions(
+            List.of(
+                new CharacterOptions.Option(CharacterClass.WIZARD, -1, 0, true, false),
+                new CharacterOptions.Option(CharacterClass.HUNTER, 2, 2, false, true)));
+
+    engine.network.proto.s2c.CharacterOptions proto = CHARACTER_OPTIONS_CONVERTER.toProto(message);
+    assertEquals(2, proto.getCharactersCount());
+    assertEquals(CharacterClass.HUNTER.ordinal(), proto.getCharacters(1).getCharacterClassId());
+
+    assertEquals(message, CHARACTER_OPTIONS_CONVERTER.fromProto(proto));
+  }
+
+  /** Verifies character options conversion without any class. */
+  @Test
+  public void testCharacterOptionsEmptyRoundTrip() {
+    CharacterOptions message = new CharacterOptions(List.of());
+
+    CharacterOptions roundTrip =
+        CHARACTER_OPTIONS_CONVERTER.fromProto(CHARACTER_OPTIONS_CONVERTER.toProto(message));
+
+    assertTrue(roundTrip.characters().isEmpty());
+  }
+
+  /** Verifies prefab change conversion for every action. */
+  @Test
+  public void testPrefabChangeRoundTrip() {
+    for (PrefabChangeMessage.Action action : PrefabChangeMessage.Action.values()) {
+      PrefabChangeMessage message =
+          new PrefabChangeMessage(action, "door-1", "door", "{\"open\":true}");
+
+      PrefabChangeMessage roundTrip =
+          PREFAB_CHANGE_CONVERTER.fromProto(PREFAB_CHANGE_CONVERTER.toProto(message));
+
+      assertEquals(message, roundTrip);
+    }
+  }
+
+  /** Verifies that an unknown prefab change action is rejected. */
+  @Test
+  public void testPrefabChangeUnknownActionFails() {
+    engine.network.proto.s2c.PrefabChangeMessage proto =
+        engine.network.proto.s2c.PrefabChangeMessage.newBuilder()
+            .setActionValue(99)
+            .setName("door-1")
+            .build();
+
+    assertThrows(IllegalArgumentException.class, () -> PREFAB_CHANGE_CONVERTER.fromProto(proto));
+  }
+
+  /** Verifies shader target state conversion for every target. */
+  @Test
+  public void testShaderTargetStateRoundTrip() {
+    ShaderComponentState shaders =
+        new ShaderComponentState(
+            List.of(
+                new ShaderComponentState.ShaderEntryState(
+                    "outline", 1, "outline", true, 2, Map.of("width", "3"))));
+    List<ShaderTargetStateMessage> messages =
+        List.of(
+            new ShaderTargetStateMessage(ShaderTargetStateMessage.Target.SCENE, 0, shaders),
+            new ShaderTargetStateMessage(ShaderTargetStateMessage.Target.LEVEL, 0, shaders),
+            new ShaderTargetStateMessage(ShaderTargetStateMessage.Target.DEPTH_LAYER, 4, shaders));
+
+    for (ShaderTargetStateMessage message : messages) {
+      ShaderTargetStateMessage roundTrip =
+          SHADER_TARGET_STATE_CONVERTER.fromProto(SHADER_TARGET_STATE_CONVERTER.toProto(message));
+
+      assertEquals(message, roundTrip);
+    }
+  }
+
+  /** Verifies that a missing or unknown shader target is rejected. */
+  @Test
+  public void testShaderTargetStateUnknownTargetFails() {
+    engine.network.proto.s2c.ShaderTargetStateMessage withoutTarget =
+        engine.network.proto.s2c.ShaderTargetStateMessage.getDefaultInstance();
+    engine.network.proto.s2c.ShaderTargetStateMessage unknownTarget =
+        engine.network.proto.s2c.ShaderTargetStateMessage.newBuilder().setTargetValue(99).build();
+
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> SHADER_TARGET_STATE_CONVERTER.fromProto(withoutTarget));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> SHADER_TARGET_STATE_CONVERTER.fromProto(unknownTarget));
   }
 }
