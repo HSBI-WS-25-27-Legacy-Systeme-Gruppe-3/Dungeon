@@ -17,5 +17,7 @@ public record Tuple<A, B>(A a, B b) {
    * @param second The second value.
    * @return The new tuple.
    */
-  public static <A, B> Tuple<A, B> of(A first, B second) { return new Tuple<>(first, second); }
+  public static <A, B> Tuple<A, B> of(A first, B second) {
+    return new Tuple<>(first, second);
+  }
 }
