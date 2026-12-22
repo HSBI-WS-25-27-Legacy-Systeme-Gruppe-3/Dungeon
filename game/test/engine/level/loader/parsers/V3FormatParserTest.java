@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.badlogic.gdx.graphics.Color;
 import engine.level.DungeonLevel;
+import engine.level.Tile;
 import engine.level.utils.Coordinate;
 import engine.level.utils.DesignLabel;
 import engine.level.utils.LevelElement;
@@ -15,6 +16,9 @@ import engine.utils.Point;
 import engine.utils.Tuple;
 import feature.entities.deco.Deco;
 import feature.prefabs.PrefabInstance;
+import feature.prefabs.Region;
+import feature.prefabs.types.TorchPrefab;
+import feature.prefabs.types.WaterPrefab;
 import java.io.BufferedReader;
 import java.io.StringReader;
 import java.util.List;
@@ -24,12 +28,16 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import testingUtils.CleanGame;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Tests for {@link V3FormatParser} class. */
+@CleanGame
 public class V3FormatParserTest {
 
   // default layout:
@@ -220,5 +228,193 @@ public class V3FormatParserTest {
   @Test
   void parseLevelInvalidJsonThrowsIllegalArgumentException() {
     assertThrows(IllegalArgumentException.class, () -> parse("{ \"version\": 3, "));
+  }
+
+  // ---- prefabs ----
+
+  private static final String FIRST_TORCH =
+      json("{ 'name': 'first', 'type': 'torch', 'properties': {} }");
+  private static final String LAST_TORCH =
+      json("{ 'name': 'last', 'type': 'torch', 'properties': {} }");
+
+  // Lets the tests write JSON with single quotes.
+  private static String json(String text) {
+    return text.replace('\'', '"');
+  }
+
+  private DungeonLevel parseWithPrefabs(String... prefabs) throws Exception {
+    return parse(
+        LEVEL.replace("\"prefabs\": []", "\"prefabs\": [" + String.join(", ", prefabs) + "]"));
+  }
+
+  private static List<String> prefabNames(DungeonLevel level) {
+    return level.prefabs().stream().map(PrefabInstance::name).toList();
+  }
+
+  @Test
+  void parseLevelReadsValidPrefabs() throws Exception {
+    DungeonLevel parsed =
+        parseWithPrefabs(
+            json(
+                "{ 'name': 'torch1', 'type': 'torch',"
+                    + " 'properties': { 'position': { 'x': 1, 'y': 2 } } }"),
+            json(
+                "{ 'name': 'water1', 'type': 'water', 'properties': { 'region':"
+                    + " { 'bottomLeft': { 'x': 0, 'y': 0 }, 'topRight': { 'x': 2, 'y': 3 } } } }"));
+
+    assertEquals(List.of("torch1", "water1"), prefabNames(parsed));
+    PrefabInstance torch = parsed.prefabs().get(0);
+    assertEquals("torch", torch.type());
+    assertEquals(new Point(1, 2), torch.get(TorchPrefab.POSITION));
+    assertTrue(torch.get(TorchPrefab.ON));
+    PrefabInstance water = parsed.prefabs().get(1);
+    assertEquals("water", water.type());
+    assertEquals(new Region(new Point(0, 0), new Point(2, 3)), water.get(WaterPrefab.REGION));
+  }
+
+  private static Stream<Arguments> invalidPrefabs() {
+    return Stream.of(
+        Arguments.of("no object", "1"),
+        Arguments.of("missing name", "{ 'type': 'torch', 'properties': {} }"),
+        Arguments.of("blank name", "{ 'name': ' ', 'type': 'torch', 'properties': {} }"),
+        Arguments.of("name is no string", "{ 'name': 1, 'type': 'torch', 'properties': {} }"),
+        Arguments.of("missing type", "{ 'name': 'broken', 'properties': {} }"),
+        Arguments.of("unknown type", "{ 'name': 'broken', 'type': 'unknown', 'properties': {} }"),
+        Arguments.of("missing properties", "{ 'name': 'broken', 'type': 'torch' }"),
+        Arguments.of(
+            "properties are no object", "{ 'name': 'broken', 'type': 'torch', 'properties': [] }"),
+        Arguments.of(
+            "unknown field", "{ 'name': 'broken', 'type': 'torch', 'properties': {}, 'foo': 1 }"),
+        Arguments.of("missing region", "{ 'name': 'broken', 'type': 'water', 'properties': {} }"),
+        Arguments.of(
+            "invalid property value",
+            "{ 'name': 'broken', 'type': 'torch', 'properties': { 'position': 1 } }"),
+        Arguments.of(
+            "old Level Hider corners",
+            "{ 'name': 'broken', 'type': 'level-hider', 'properties': {"
+                + " 'region': { 'bottomLeft': { 'x': 0, 'y': 0 }, 'topRight': { 'x': 1, 'y': 1 } },"
+                + " 'firstCorner': { 'x': 0, 'y': 0 } } }"),
+        Arguments.of("duplicate name", "{ 'name': 'first', 'type': 'torch', 'properties': {} }"));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("invalidPrefabs")
+  void parseLevelSkipsInvalidPrefabAndKeepsTheOthers(String reason, String prefab)
+      throws Exception {
+    DungeonLevel parsed = parseWithPrefabs(FIRST_TORCH, json(prefab), LAST_TORCH);
+
+    assertEquals(List.of("first", "last"), prefabNames(parsed));
+  }
+
+  @Test
+  void parseLevelKeepsTheFirstOfTwoPrefabsWithTheSameName() throws Exception {
+    DungeonLevel parsed =
+        parseWithPrefabs(
+            json("{ 'name': 'torch', 'type': 'torch', 'properties': { 'on': true } }"),
+            json("{ 'name': 'torch', 'type': 'torch', 'properties': { 'on': false } }"));
+
+    assertEquals(1, parsed.prefabs().size());
+    assertTrue(parsed.prefabs().getFirst().get(TorchPrefab.ON));
+  }
+
+  // ---- atmosphere ----
+
+  private static String withAtmosphere(String atmosphere) {
+    return LEVEL.replace("\"version\": 3,", "\"version\": 3, \"atmosphere\": " + atmosphere + ",");
+  }
+
+  @Test
+  void parseLevelReadsAtmosphere() throws Exception {
+    DungeonLevel parsed = parse(withAtmosphere(json("{ 'preset': 'COLD', 'ambient': 'a0b0c0' }")));
+
+    assertEquals(Atmosphere.Preset.COLD, parsed.atmospherePreset());
+    assertEquals(Optional.of(Color.valueOf("a0b0c0")), parsed.ambientOverride());
+  }
+
+  @Test
+  void parseLevelReadsAtmosphereWithoutAmbient() throws Exception {
+    DungeonLevel parsed = parse(withAtmosphere(json("{ 'preset': 'COLD' }")));
+
+    assertEquals(Atmosphere.Preset.COLD, parsed.atmospherePreset());
+    assertTrue(parsed.ambientOverride().isEmpty());
+  }
+
+  @Test
+  void parseLevelTreatsNullAtmosphereAsNeutral() throws Exception {
+    DungeonLevel parsed = parse(withAtmosphere("null"));
+
+    assertEquals(Atmosphere.Preset.NEUTRAL, parsed.atmospherePreset());
+    assertTrue(parsed.ambientOverride().isEmpty());
+  }
+
+  private static Stream<String> invalidAtmospheres() {
+    return Stream.of(
+        "1",
+        "{}",
+        "{ 'preset': 1 }",
+        "{ 'preset': 'UNKNOWN' }",
+        "{ 'preset': 'COLD', 'foo': 1 }",
+        "{ 'preset': 'COLD', 'ambient': 1 }",
+        "{ 'preset': 'COLD', 'ambient': 'red' }",
+        "{ 'preset': 'COLD', 'ambient': 'a0b0c0ff' }");
+  }
+
+  @ParameterizedTest
+  @MethodSource("invalidAtmospheres")
+  void parseLevelInvalidAtmosphereThrowsIllegalArgumentException(String atmosphere) {
+    String levelData = withAtmosphere(json(atmosphere));
+
+    assertThrows(IllegalArgumentException.class, () -> parse(levelData));
+  }
+
+  @Test
+  void parseLevelCoordinateOutsideFloatRangeThrowsIllegalArgumentException() {
+    String levelData = LEVEL.replace("\"x\": 2.5", "\"x\": 1e40");
+
+    assertThrows(IllegalArgumentException.class, () -> parse(levelData));
+  }
+
+  // ---- errors when writing ----
+
+  @Test
+  void serializeLevelDuplicatePrefabNamesThrowsIllegalArgumentException() {
+    List<PrefabInstance> prefabs =
+        List.of(
+            new PrefabInstance("torch1", "torch", Map.of()),
+            new PrefabInstance("torch1", "torch", Map.of()));
+
+    assertThrows(IllegalArgumentException.class, () -> parser.serializeLevel(level, prefabs));
+  }
+
+  @Test
+  void serializeLevelUnknownPrefabTypeThrowsIllegalArgumentException() {
+    List<PrefabInstance> prefabs = List.of(new PrefabInstance("x", "unknown", Map.of()));
+
+    assertThrows(IllegalArgumentException.class, () -> parser.serializeLevel(level, prefabs));
+  }
+
+  @Test
+  void serializeLevelEmptyLayoutThrowsIllegalArgumentException() {
+    DungeonLevel empty = new DungeonLevel(new Tile[0][0]);
+
+    assertThrows(IllegalArgumentException.class, () -> parser.serializeLevel(empty));
+  }
+
+  @Test
+  void serializeLevelMissingTileThrowsIllegalArgumentException() {
+    level.removeTile(level.layout()[0][0]);
+
+    assertThrows(IllegalArgumentException.class, () -> parser.serializeLevel(level));
+  }
+
+  @ParameterizedTest
+  @ValueSource(floats = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
+  void serializeLevelNonFiniteCoordinateThrowsIllegalArgumentException(float value) {
+    level.addNamedPoint("broken", new Point(value, 0));
+    assertThrows(IllegalArgumentException.class, () -> parser.serializeLevel(level));
+
+    level.removeNamedPoint("broken");
+    level.addDecoration(Deco.SoulweaverVase, new Point(0, value));
+    assertThrows(IllegalArgumentException.class, () -> parser.serializeLevel(level));
   }
 }

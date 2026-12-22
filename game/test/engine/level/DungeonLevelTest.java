@@ -2,8 +2,11 @@ package engine.level;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,15 +22,32 @@ import engine.level.utils.Coordinate;
 import engine.level.utils.DesignLabel;
 import engine.level.utils.LevelElement;
 import engine.utils.Point;
+import engine.utils.Tuple;
+import feature.entities.deco.Deco;
+import feature.prefabs.PrefabInstance;
+import feature.prefabs.types.TorchPrefab;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import testingUtils.CleanGame;
 
 /** Tests for the {@link DungeonLevel} class. */
+@CleanGame
 public class DungeonLevelTest {
+
+  private static final Point P0 = new Point(1, 2);
+  private static final Point P1 = new Point(3, 4);
+  private static final Point P2 = new Point(5, 6);
+  private static final Point P3 = new Point(7, 8);
+
   /** WTF? . */
   @Test
   public void test_levelCTOR_Tiles() {
@@ -642,5 +662,329 @@ public class DungeonLevelTest {
     assertNotEquals(
         LevelElement.WALL, level.tileAt(new Coordinate(1, 0)).orElseThrow().levelElement());
     assertEquals(3, counter.get());
+  }
+
+  // ---- setLayout ----
+
+  @Test
+  void setLayoutReplacesTilesAndTileLists() {
+    DungeonLevel level =
+        new DungeonLevel(
+            new LevelElement[][] {{LevelElement.FLOOR, LevelElement.FLOOR, LevelElement.EXIT}},
+            DesignLabel.FIRE);
+    Tile oldFloor = level.layout()[0][1];
+
+    level.setLayout(
+        new LevelElement[][] {
+          {LevelElement.WALL, LevelElement.FLOOR},
+          {LevelElement.HOLE, LevelElement.DOOR},
+          {LevelElement.SKIP, LevelElement.FLOOR}
+        });
+
+    assertEquals(3, level.layout().length);
+    assertEquals(2, level.layout()[0].length);
+    assertNotSame(oldFloor, level.layout()[0][1]);
+    assertEquals(
+        LevelElement.HOLE, level.tileAt(new Coordinate(0, 1)).orElseThrow().levelElement());
+    assertEquals(2, level.floorTiles().size());
+    assertEquals(1, level.wallTiles().size());
+    assertEquals(1, level.holeTiles().size());
+    assertEquals(1, level.doorTiles().size());
+    assertEquals(1, level.skipTiles().size());
+    assertTrue(level.exitTiles().isEmpty());
+    for (Tile[] row : level.layout()) {
+      for (Tile tile : row) {
+        assertSame(level, tile.level());
+        assertEquals(DesignLabel.FIRE, tile.designLabel());
+      }
+    }
+  }
+
+  @Test
+  void setLayoutRebuildsPathfinding() {
+    DungeonLevel level =
+        new DungeonLevel(new LevelElement[][] {{LevelElement.FLOOR}}, DesignLabel.DEFAULT);
+
+    level.setLayout(
+        new LevelElement[][] {
+          {LevelElement.FLOOR, LevelElement.WALL, LevelElement.FLOOR},
+          {LevelElement.FLOOR, LevelElement.FLOOR, LevelElement.FLOOR}
+        });
+
+    assertEquals(5, level.getNodeCount());
+    Tile start = level.tileAt(new Coordinate(0, 0)).orElseThrow();
+    Tile end = level.tileAt(new Coordinate(2, 0)).orElseThrow();
+    assertEquals(5, level.findPath(start, end).getCount());
+  }
+
+  // ---- removeTile ----
+
+  @ParameterizedTest
+  @EnumSource(LevelElement.class)
+  void removeTileRemovesTileOfEveryType(LevelElement type) {
+    DungeonLevel level =
+        new DungeonLevel(
+            new LevelElement[][] {{LevelElement.FLOOR, type, LevelElement.FLOOR}},
+            DesignLabel.DEFAULT);
+    Tile left = level.layout()[0][0];
+    Tile removed = level.layout()[0][1];
+    Tile right = level.layout()[0][2];
+    assertTrue(tilesOfType(level, type).contains(removed));
+
+    level.removeTile(removed);
+
+    assertFalse(tilesOfType(level, type).contains(removed));
+    assertTrue(level.tileAt(new Coordinate(1, 0)).isEmpty());
+    assertFalse(left.connections().contains(new TileConnection(left, removed), false));
+    assertFalse(right.connections().contains(new TileConnection(right, removed), false));
+    assertEquals(2, level.getNodeCount());
+    assertEquals(0, left.index());
+    assertEquals(1, right.index());
+  }
+
+  @Test
+  void removeTileMakesPathfindingGoAroundTheGap() {
+    DungeonLevel level =
+        new DungeonLevel(
+            new LevelElement[][] {
+              {LevelElement.FLOOR, LevelElement.FLOOR, LevelElement.FLOOR},
+              {LevelElement.FLOOR, LevelElement.FLOOR, LevelElement.FLOOR}
+            },
+            DesignLabel.DEFAULT);
+    Tile start = level.layout()[0][0];
+    Tile end = level.layout()[0][2];
+    assertEquals(3, level.findPath(start, end).getCount());
+
+    level.removeTile(level.layout()[0][1]);
+
+    GraphPath<Tile> path = level.findPath(start, end);
+    assertEquals(5, path.getCount());
+    assertSame(level.layout()[1][1], path.get(2));
+  }
+
+  private static List<? extends Tile> tilesOfType(DungeonLevel level, LevelElement type) {
+    return switch (type) {
+      case SKIP -> level.skipTiles();
+      case FLOOR -> level.floorTiles();
+      case WALL -> level.wallTiles();
+      case HOLE -> level.holeTiles();
+      case EXIT -> level.exitTiles();
+      case DOOR -> level.doorTiles();
+    };
+  }
+
+  // ---- randomTile ----
+
+  @ParameterizedTest
+  @EnumSource(LevelElement.class)
+  void randomTileReturnsTileOfTheGivenType(LevelElement type) {
+    DungeonLevel level =
+        new DungeonLevel(
+            new LevelElement[][] {
+              {LevelElement.SKIP, LevelElement.FLOOR, LevelElement.WALL},
+              {LevelElement.HOLE, LevelElement.EXIT, LevelElement.DOOR}
+            },
+            DesignLabel.DEFAULT);
+
+    Tile tile = level.randomTile(type).orElseThrow();
+
+    assertEquals(type, tile.levelElement());
+    assertSame(tilesOfType(level, type).getFirst(), tile);
+  }
+
+  @ParameterizedTest
+  @EnumSource(LevelElement.class)
+  void randomTileIsEmptyWithoutTileOfTheGivenType(LevelElement type) {
+    LevelElement other = type == LevelElement.FLOOR ? LevelElement.WALL : LevelElement.FLOOR;
+    DungeonLevel level = new DungeonLevel(new LevelElement[][] {{other}}, DesignLabel.DEFAULT);
+
+    assertTrue(level.randomTile(type).isEmpty());
+  }
+
+  // ---- named points ----
+
+  private static DungeonLevel levelWithPoints(Map<String, Point> points) {
+    return new DungeonLevel(
+        new LevelElement[][] {{LevelElement.FLOOR}}, DesignLabel.DEFAULT, points, List.of());
+  }
+
+  @Test
+  void getPointReturnsNamedPointOrThrows() {
+    DungeonLevel level = levelWithPoints(Map.of("spawn", P0));
+
+    assertEquals(P0, level.getPoint("spawn"));
+    assertThrows(NoSuchElementException.class, () -> level.getPoint("missing"));
+  }
+
+  @Test
+  void getPointWithLegacyIndexReturnsNullIfMissing() {
+    DungeonLevel level = levelWithPoints(Map.of("Point2", P2));
+
+    assertEquals(P2, level.getPoint(2));
+    assertNull(level.getPoint(3));
+  }
+
+  @Test
+  void getPointsReturnsRangeIncludingBothEnds() {
+    DungeonLevel level =
+        levelWithPoints(
+            Map.of("pos0", P0, "pos1", P1, "pos2", P2, "pos3", P3, "Point0", P2, "Point1", P3));
+
+    assertArrayEquals(new Point[] {P1, P2}, level.getPoints("pos", 1, 2));
+    assertArrayEquals(new Point[] {P2, P3}, level.getPoints(0, 1));
+  }
+
+  @Test
+  void getPointsThrowsIfPointInRangeIsMissing() {
+    DungeonLevel level = levelWithPoints(Map.of("pos0", P0, "pos2", P2));
+
+    assertThrows(NoSuchElementException.class, () -> level.getPoints("pos", 0, 2));
+  }
+
+  @Test
+  void getHighestPointNumberStopsAtFirstGap() {
+    DungeonLevel level = levelWithPoints(Map.of("pos0", P0, "pos1", P1, "pos3", P3, "other1", P1));
+
+    assertEquals(1, level.getHighestPointNumber("pos"));
+    assertEquals(-1, level.getHighestPointNumber("other"));
+    assertEquals(-1, level.getHighestPointNumber("missing"));
+  }
+
+  @Test
+  void listPointsIndexedStopsAtFirstGap() {
+    DungeonLevel level = levelWithPoints(Map.of("pos0", P0, "pos1", P1, "pos3", P3));
+
+    assertEquals(List.of(new Tuple<>(P0, 0), new Tuple<>(P1, 1)), level.listPointsIndexed("pos"));
+    assertEquals(List.of(P0, P1), level.listPoints("pos"));
+    assertTrue(level.listPointsIndexed("missing").isEmpty());
+  }
+
+  @Test
+  void addAndRemoveNamedPointReturnThePreviousPoint() {
+    DungeonLevel level = levelWithPoints(Map.of());
+
+    assertNull(level.addNamedPoint("spawn", P0));
+    assertEquals(P0, level.addNamedPoint("spawn", P1));
+    assertEquals(P1, level.getPoint("spawn"));
+
+    assertEquals(P1, level.removeNamedPoint("spawn"));
+    assertNull(level.removeNamedPoint("spawn"));
+    assertThrows(NoSuchElementException.class, () -> level.getPoint("spawn"));
+  }
+
+  // ---- prefabs and decorations ----
+
+  private static DungeonLevel levelWithTorches(String... names) {
+    DungeonLevel level =
+        new DungeonLevel(new LevelElement[][] {{LevelElement.FLOOR}}, DesignLabel.DEFAULT);
+    for (String name : names) {
+      level.addPrefab(torch(name));
+    }
+    return level;
+  }
+
+  private static PrefabInstance torch(String name) {
+    return new PrefabInstance(name, "torch", Map.of());
+  }
+
+  private static List<String> prefabNames(DungeonLevel level) {
+    return level.prefabs().stream().map(PrefabInstance::name).toList();
+  }
+
+  @Test
+  void addPrefabRejectsDuplicateName() {
+    DungeonLevel level = levelWithTorches("a");
+
+    assertThrows(IllegalArgumentException.class, () -> level.addPrefab(torch("a")));
+    assertEquals(List.of("a"), prefabNames(level));
+  }
+
+  @Test
+  void replacePrefabReplacesInstanceAndFillsInDefaults() {
+    DungeonLevel level = levelWithTorches("a", "b");
+
+    level.replacePrefab(0, torch("c"));
+
+    assertEquals(List.of("c", "b"), prefabNames(level));
+    PrefabInstance replaced = level.prefabs().getFirst();
+    assertEquals(Set.of("position", "on", "toggleable", "scale"), replaced.properties().keySet());
+    assertTrue(replaced.get(TorchPrefab.ON));
+  }
+
+  @Test
+  void replacePrefabMayKeepItsOwnName() {
+    DungeonLevel level = levelWithTorches("a", "b");
+
+    level.replacePrefab(1, torch("b").with(TorchPrefab.ON, false));
+
+    assertEquals(List.of("a", "b"), prefabNames(level));
+    assertFalse(level.prefabs().get(1).get(TorchPrefab.ON));
+  }
+
+  @Test
+  void replacePrefabRejectsNameOfAnotherPrefab() {
+    DungeonLevel level = levelWithTorches("a", "b");
+    PrefabInstance before = level.prefabs().getFirst();
+
+    assertThrows(IllegalArgumentException.class, () -> level.replacePrefab(0, torch("b")));
+    assertSame(before, level.prefabs().getFirst());
+  }
+
+  @Test
+  void removePrefabRemovesOnlyTheGivenName() {
+    DungeonLevel level = levelWithTorches("a", "b");
+
+    assertTrue(level.removePrefab("a"));
+    assertFalse(level.removePrefab("a"));
+    assertEquals(List.of("b"), prefabNames(level));
+  }
+
+  @Test
+  void addDecorationAppendsDecoration() {
+    DungeonLevel level =
+        new DungeonLevel(
+            new LevelElement[][] {{LevelElement.FLOOR}},
+            DesignLabel.DEFAULT,
+            Map.of(),
+            List.of(new Tuple<>(Deco.SoulweaverWorkbench, P0)));
+
+    level.addDecoration(Deco.SoulweaverVase, P1);
+
+    assertEquals(
+        List.of(new Tuple<>(Deco.SoulweaverWorkbench, P0), new Tuple<>(Deco.SoulweaverVase, P1)),
+        level.decorations());
+  }
+
+  // ---- tick ----
+
+  @Test
+  void onFirstTickRunsOnlyOnTheFirstTick() {
+    TickRecordingLevel level = new TickRecordingLevel();
+
+    level.onTick(true);
+    assertEquals(List.of("first", "tick"), level.calls);
+
+    level.onTick(false);
+    level.onTick(false);
+    assertEquals(List.of("first", "tick", "tick", "tick"), level.calls);
+  }
+
+  /** Records the calls of the tick hooks in their order. */
+  private static final class TickRecordingLevel extends DungeonLevel {
+    private final List<String> calls = new ArrayList<>();
+
+    TickRecordingLevel() {
+      super(new LevelElement[][] {{LevelElement.FLOOR}}, DesignLabel.DEFAULT);
+    }
+
+    @Override
+    protected void onFirstTick() {
+      calls.add("first");
+    }
+
+    @Override
+    protected void onTick() {
+      calls.add("tick");
+    }
   }
 }
