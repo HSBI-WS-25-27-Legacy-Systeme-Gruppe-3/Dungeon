@@ -434,10 +434,7 @@ public class JsonHandler {
     for (int i = 0; i < pairString.length(); i++) {
       char c = pairString.charAt(i);
       if (c == '"') {
-        int backslashCount = 0;
-        for (int k = i - 1; k >= 0 && pairString.charAt(k) == '\\'; k--) {
-          backslashCount++;
-        }
+        int backslashCount = countPrecedingBackslashes(pairString, i);
         if (backslashCount % 2 == 0) {
           inString = !inString;
         }
@@ -555,10 +552,7 @@ public class JsonHandler {
     for (int i = 0; i < content.length(); i++) {
       char c = content.charAt(i);
       if (c == '"') {
-        int backslashCount = 0;
-        for (int k = i - 1; k >= 0 && content.charAt(k) == '\\'; k--) {
-          backslashCount++;
-        }
+        int backslashCount = countPrecedingBackslashes(content, i);
         if (backslashCount % 2 == 0) {
           inString = !inString;
         }
@@ -593,6 +587,14 @@ public class JsonHandler {
 
     segments.add(content.substring(segmentStart).trim());
     return segments;
+  }
+
+  private static int countPrecedingBackslashes(String content, int i) {
+    int backslashCount = 0;
+    for (int k = i - 1; k >= 0 && content.charAt(k) == '\\'; k--) {
+      backslashCount++;
+    }
+    return backslashCount;
   }
 
   /**
