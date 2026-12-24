@@ -114,8 +114,7 @@ public class MeleeAttackSkill extends Skill {
 
               attack.add(attackPositionComponent);
               AttachmentComponent ac =
-                  new AttachmentComponent(
-                      Vector2.ZERO, attackPositionComponent, casterPositionComponent);
+                  new AttachmentComponent(Vector2.ZERO, casterPositionComponent);
               ac.setScale(SCALE);
               ac.setTextureRotating(true);
               attack.add(ac);

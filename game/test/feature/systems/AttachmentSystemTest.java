@@ -1,7 +1,6 @@
 package feature.systems;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -16,8 +15,6 @@ import engine.utils.Point;
 import engine.utils.Vector2;
 import feature.components.AttachmentComponent;
 import feature.skills.self.MeleeAttackSkill;
-import java.lang.reflect.Field;
-import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +25,7 @@ import testingUtils.CleanGame;
 import testingUtils.MockNetworkHandler;
 
 /**
- * Characterization tests for the {@link AttachmentSystem}.
+ * Tests for the {@link AttachmentSystem}.
  *
  * <p>The origin stands at (3, 4), every copy starts at (0, 0).
  */
@@ -64,7 +61,7 @@ class AttachmentSystemTest {
   @ParameterizedTest
   @CsvSource({"UP, 3, 6, 90", "RIGHT, 5, 4, 0", "DOWN, 3, 2, 270", "LEFT, 1, 4, 180"})
   void zeroOffsetPlacesCopyInFrontOfOrigin(Direction view, float x, float y, float rotation) {
-    AttachmentComponent attachment = new AttachmentComponent(Vector2.ZERO, copy, origin, true);
+    AttachmentComponent attachment = new AttachmentComponent(Vector2.ZERO, origin, true);
     attachment.setScale(2);
     addEntity(copy, attachment);
     origin.viewDirection(view);
@@ -78,7 +75,7 @@ class AttachmentSystemTest {
   /** With an offset, the copy follows at a fixed distance and ignores the view direction. */
   @Test
   void fixedOffsetIsKeptWhenOriginMovesAndTurns() {
-    AttachmentComponent attachment = new AttachmentComponent(Vector2.of(1, -1), copy, origin);
+    AttachmentComponent attachment = new AttachmentComponent(Vector2.of(1, -1), origin);
     attachment.setScale(2);
     addEntity(copy, attachment);
 
@@ -96,8 +93,8 @@ class AttachmentSystemTest {
   @Test
   void twoCopiesFollowTheSameOrigin() {
     PositionComponent secondCopy = new PositionComponent(0, 0);
-    addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), copy, origin));
-    addEntity(secondCopy, new AttachmentComponent(Vector2.of(0, 1), secondCopy, origin));
+    addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), origin));
+    addEntity(secondCopy, new AttachmentComponent(Vector2.of(0, 1), origin));
 
     system.execute();
 
@@ -132,7 +129,7 @@ class AttachmentSystemTest {
     Entity originEntity = new Entity();
     originEntity.add(origin);
     Game.add(originEntity);
-    addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), copy, origin));
+    addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), origin));
 
     Game.remove(originEntity);
     system.execute();
@@ -140,42 +137,30 @@ class AttachmentSystemTest {
     assertEquals(new Point(4, 4), copy.position());
   }
 
-  /** Removing an origin that is attached itself breaks the next update. */
+  /** Removing an origin that is attached itself does not detach its copy either. */
   @Test
-  void executeFailsWhenAttachedOriginIsRemoved() {
+  void copyStaysAttachedWhenAttachedOriginIsRemoved() {
     PositionComponent lastCopy = new PositionComponent(0, 0);
-    Entity middle = addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), copy, origin));
-    addEntity(lastCopy, new AttachmentComponent(Vector2.of(1, 0), lastCopy, copy));
+    Entity middle = addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), origin));
+    addEntity(lastCopy, new AttachmentComponent(Vector2.of(1, 0), copy));
 
     Game.remove(middle);
+    system.execute();
 
-    assertThrows(NullPointerException.class, system::execute);
+    // The removed entity is not updated anymore, so its position is still (0, 0).
+    assertEquals(new Point(1, 0), lastCopy.position());
   }
 
-  /** Removing a copy and adding it again breaks the next update. */
+  /** A copy that is removed and added again keeps following its origin. */
   @Test
-  void executeFailsWhenCopyIsAddedAgain() {
-    Entity entity = addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), copy, origin));
+  void copyFollowsOriginAfterBeingAddedAgain() {
+    Entity entity = addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), origin));
 
     Game.remove(entity);
     Game.add(entity);
+    system.execute();
 
-    assertThrows(NullPointerException.class, system::execute);
-  }
-
-  /** Without a registered system, the static map keeps the entries of removed entities. */
-  @Test
-  void attachmentOfRemovedEntityStaysInStaticMapWithoutSystem()
-      throws ReflectiveOperationException {
-    Game.remove(AttachmentSystem.class);
-    Entity entity = addEntity(copy, new AttachmentComponent(Vector2.of(1, 0), copy, origin));
-
-    Game.remove(entity);
-
-    Field attachmentMap = AttachmentSystem.class.getDeclaredField("attachmentMap");
-    attachmentMap.setAccessible(true);
-    assertTrue(((Map<?, ?>) attachmentMap.get(null)).containsKey(copy));
-    AttachmentSystem.unregisterAttachment(copy);
+    assertEquals(new Point(4, 4), copy.position());
   }
 
   private static Entity addEntity(PositionComponent position, AttachmentComponent attachment) {
