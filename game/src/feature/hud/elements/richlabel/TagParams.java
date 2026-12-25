@@ -16,10 +16,11 @@ public record TagParams(Map<String, String> values, Set<String> booleans) {
 
   /**
    * Parses a space-separated parameter string into a TagParams instance. Tokens of the form {@code
-   * key=value} are stored as string entries. Bare tokens (no {@code =}) are treated as boolean
-   * flags. Values may be wrapped in double quotes ({@code key="value with spaces"}) to embed
-   * whitespace; the surrounding quotes are stripped. A backslash inside a quoted value escapes the
-   * following character (so {@code key="a \"b\" c"} yields {@code a "b" c}).
+   * key=value} are stored as string entries. Whitespace around {@code =} is optional. Bare tokens
+   * (no {@code =}) are treated as boolean flags. Values may be wrapped in double quotes ({@code
+   * key="value with spaces"}) to embed whitespace. The surrounding quotes are stripped. A backslash
+   * inside a quoted value escapes the following character (so {@code key="a \"b\" c"} yields {@code
+   * a "b" c}).
    *
    * @param raw the raw parameter string, or null/blank for empty params
    * @return the parsed TagParams
@@ -31,18 +32,22 @@ public record TagParams(Map<String, String> values, Set<String> booleans) {
       int i = 0;
       int n = raw.length();
       while (i < n) {
-        // Skip leading whitespace.
-        while (i < n && Character.isWhitespace(raw.charAt(i))) i++;
+        i = skipWhitespace(raw, i);
         if (i >= n) break;
 
         // Read the key (everything up to '=' or whitespace).
         int keyStart = i;
         while (i < n && !Character.isWhitespace(raw.charAt(i)) && raw.charAt(i) != '=') i++;
         String key = raw.substring(keyStart, i).trim();
-        if (key.isEmpty()) continue;
+        if (key.isEmpty()) {
+          // A stray '=' is not part of a key. Consume it before trying the next token.
+          i++;
+          continue;
+        }
 
+        i = skipWhitespace(raw, i);
         if (i < n && raw.charAt(i) == '=') {
-          i++; // consume '='
+          i = skipWhitespace(raw, i + 1);
           String value;
           if (i < n && raw.charAt(i) == '"') {
             // Quoted value: read until matching unescaped '"'.
@@ -75,6 +80,12 @@ public record TagParams(Map<String, String> values, Set<String> booleans) {
       }
     }
     return new TagParams(vals, bools);
+  }
+
+  private static int skipWhitespace(String raw, int start) {
+    int i = start;
+    while (i < raw.length() && Character.isWhitespace(raw.charAt(i))) i++;
+    return i;
   }
 
   /**
