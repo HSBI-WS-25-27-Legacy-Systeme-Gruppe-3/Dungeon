@@ -78,12 +78,6 @@ public final class ECSManagement {
     HudSystem.getInstance()
   };
 
-  /**
-   * Set to true if a new level was loaded during the current tick. This flag is used to interrupt
-   * system execution when a level change occurs.
-   */
-  private static boolean newLevelLoadedThisTick = false;
-
   static {
     entityFilters.add(new EntitySystemMapper());
     for (System system : ESSENTIAL_SYSTEMS) {
@@ -414,9 +408,6 @@ public final class ECSManagement {
    * <p>After executing all systems, if an OpenGL context is available, it will call the {@link
    * System#render(float)} method of each registered {@link System}.
    *
-   * <p>If a new level was loaded during this tick, the execution will be interrupted to prevent
-   * inconsistencies.
-   *
    * @param side the authoritative side for which to execute systems ({@link
    *     System.AuthoritativeSide#BOTH for all systems})
    */
@@ -429,11 +420,6 @@ public final class ECSManagement {
 
     // Execute logic for each system.
     for (System system : authoritativeSystems) {
-      if (newLevelLoadedThisTick) {
-        currentTick++;
-        return; // Early exit if a new level was loaded this tick.
-      }
-
       system.lastExecuteInFrames(system.lastExecuteInFrames() + 1);
 
       if (system.isRunning() && system.lastExecuteInFrames() >= system.executeEveryXFrames()) {
@@ -449,7 +435,6 @@ public final class ECSManagement {
     }
 
     currentTick++;
-    newLevelLoadedThisTick = false;
   }
 
   /**

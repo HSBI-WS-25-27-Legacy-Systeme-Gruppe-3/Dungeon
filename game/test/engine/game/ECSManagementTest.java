@@ -28,7 +28,6 @@ class ECSManagementTest {
   private Set<EntitySystemMapper> originalFilters;
   private int originalTick;
   private Object originalExecutionSide;
-  private boolean originalLevelLoaded;
 
   private static Field ecsField(String name) throws Exception {
     Field field = ECSManagement.class.getDeclaredField(name);
@@ -51,7 +50,6 @@ class ECSManagementTest {
     originalFilters = new HashSet<>(filters);
     originalTick = ECSManagement.currentTick();
     originalExecutionSide = ecsState("currentExecutionSide");
-    originalLevelLoaded = ecsState("newLevelLoadedThisTick");
 
     // Detach the original mappers as well: adding test entities must not invoke
     // callbacks on existing systems, including systems that cannot be paused.
@@ -61,7 +59,6 @@ class ECSManagementTest {
     filters.add(new EntitySystemMapper());
     ecsField("currentTick").setInt(null, 0);
     ecsField("currentExecutionSide").set(null, engine.System.AuthoritativeSide.BOTH);
-    ecsField("newLevelLoadedThisTick").setBoolean(null, false);
   }
 
   @AfterEach
@@ -81,7 +78,6 @@ class ECSManagementTest {
     filters.addAll(originalFilters);
     ecsField("currentTick").setInt(null, originalTick);
     ecsField("currentExecutionSide").set(null, originalExecutionSide);
-    ecsField("newLevelLoadedThisTick").setBoolean(null, originalLevelLoaded);
   }
 
   @Test
@@ -373,7 +369,6 @@ class ECSManagementTest {
       throws Exception {
     int tickBefore = ECSManagement.currentTick();
     Object sideBefore = ecsState("currentExecutionSide");
-    boolean levelLoadedBefore = ecsState("newLevelLoadedThisTick");
     try {
       ECSManagement.add(testSystem);
       ECSManagement.executeOneTick(side);
@@ -382,7 +377,6 @@ class ECSManagementTest {
       ECSManagement.remove(testSystem.getClass());
       ecsField("currentTick").setInt(null, tickBefore);
       ecsField("currentExecutionSide").set(null, sideBefore);
-      ecsField("newLevelLoadedThisTick").setBoolean(null, levelLoadedBefore);
     }
   }
 
@@ -579,16 +573,5 @@ class ECSManagementTest {
     ECSManagement.add(new SecondOrderTestSystem(executionOrder));
     ECSManagement.executeOneTick(engine.System.AuthoritativeSide.SERVER);
     assertEquals(List.of("first", "second"), executionOrder);
-  }
-
-  @Test
-  void tickStopsWhenNewLevelWasLoaded() throws Exception {
-    CountingTestSystem system = new CountingTestSystem();
-    ECSManagement.add(system);
-    ecsField("newLevelLoadedThisTick").setBoolean(null, true);
-    int tickBefore = ECSManagement.currentTick();
-    ECSManagement.executeOneTick(engine.System.AuthoritativeSide.SERVER);
-    assertEquals(0, system.executionCount());
-    assertEquals(tickBefore + 1, ECSManagement.currentTick());
   }
 }
