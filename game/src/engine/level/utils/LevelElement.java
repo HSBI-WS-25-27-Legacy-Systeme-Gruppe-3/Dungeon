@@ -34,7 +34,7 @@ public enum LevelElement {
    *
    * @return true if the element is accessible, false if not.
    */
-  public boolean value() {
+  public boolean isAccessible() {
     return accessible;
   }
 
