@@ -6,7 +6,6 @@ import engine.components.PositionComponent;
 import engine.systems.PositionSync;
 import engine.utils.components.MissingComponentException;
 import feature.components.AttachmentComponent;
-import java.util.HashMap;
 
 /**
  * This system takes 2 PositionComponents and attaches them in a way where one PositionComponent
@@ -18,52 +17,15 @@ import java.util.HashMap;
  */
 public class AttachmentSystem extends System {
 
-  /** Map where the key is the copied component and the value is the origin component. */
-  private static HashMap<PositionComponent, PositionComponent> attachmentMap = new HashMap<>();
-
-  /**
-   * Creates a new AttachmentSystem.
-   *
-   * <p>Entities that are being involved in an attachment will be cleared off the HashMap when they
-   * are removed.
-   */
+  /** Creates a new AttachmentSystem. */
   public AttachmentSystem() {
     super(AttachmentComponent.class);
-    onEntityRemove =
-        (entity -> {
-          entity
-              .fetch(PositionComponent.class)
-              .ifPresent(
-                  pc -> {
-                    attachmentMap.remove(pc);
-                    attachmentMap.entrySet().removeIf(entry -> entry.getValue().equals(pc));
-                  });
-        });
   }
 
   /** Updates the position of all attached PositionComponents. */
   @Override
   public void execute() {
     filteredEntityStream().map(this::buildDataObject).forEach(this::applyAttachment);
-  }
-
-  /**
-   * Registers two PositionComponents so the copy is attached to the origin.
-   *
-   * @param copy The PositionComponent that gets updated each frame.
-   * @param origin The PositionComponent that provides the position for the copy.
-   */
-  public static void registerAttachment(PositionComponent copy, PositionComponent origin) {
-    attachmentMap.put(copy, origin);
-  }
-
-  /**
-   * Unregisters a PositionComponent from the system so it doesn't get updated by it anymore.
-   *
-   * @param copy The PositionComponent that got updated.
-   */
-  public static void unregisterAttachment(PositionComponent copy) {
-    attachmentMap.remove(copy);
   }
 
   /**
@@ -81,9 +43,7 @@ public class AttachmentSystem extends System {
         e.fetch(AttachmentComponent.class)
             .orElseThrow(() -> MissingComponentException.build(e, AttachmentComponent.class));
 
-    PositionComponent originpc = attachmentMap.get(copypc);
-
-    return new ASData(e, ac, copypc, originpc);
+    return new ASData(e, ac, copypc, ac.getOrigin());
   }
 
   /**

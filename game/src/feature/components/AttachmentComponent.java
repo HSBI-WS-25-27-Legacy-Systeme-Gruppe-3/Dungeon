@@ -3,11 +3,11 @@ package feature.components;
 import engine.Component;
 import engine.components.PositionComponent;
 import engine.utils.Vector2;
-import feature.systems.AttachmentSystem;
 
 /** This component attaches two entities where the origin provides the position for the copy. */
 public class AttachmentComponent implements Component {
 
+  private final PositionComponent origin;
   private Vector2 offset;
   private boolean isRotatingWithOrigin = false;
   private boolean isTextureRotating = false;
@@ -17,38 +17,42 @@ public class AttachmentComponent implements Component {
    * Creates a new AttachmentComponent.
    *
    * <p>If the offset is Vector2.ZERO the copied position will be placed in front of the origin
-   * position which can be scaled with the scale parameter. It automatically registers to the {@link
-   * AttachmentSystem}.
+   * position which can be scaled with the scale parameter.
    *
    * @param offset offset from the origins position.
-   * @param copy the PositionComponent that gets updated.
    * @param origin the PositionComponent that provides the position for the copy.
    */
-  public AttachmentComponent(Vector2 offset, PositionComponent copy, PositionComponent origin) {
+  public AttachmentComponent(Vector2 offset, PositionComponent origin) {
+    this.origin = origin;
     this.offset = offset;
     if (offset == Vector2.ZERO) {
       this.isRotatingWithOrigin = true;
     }
-    AttachmentSystem.registerAttachment(copy, origin);
   }
 
   /**
    * Creates a new AttachmentComponent.
    *
    * <p>If the offset is Vector2.ZERO the copied position will be placed in front of the origin
-   * position which can be scaled with the scale parameter. It automatically registers to the {@link
-   * AttachmentSystem}.
+   * position which can be scaled with the scale parameter.
    *
    * @param offset offset from the origins position.
-   * @param copy the PositionComponent that gets updated.
    * @param origin the PositionComponent that provides the position for the copy.
    * @param isTextureRotating if true the texture will be rotating with the viewDirection of the
    *     origin, otherwise it won't rotate.
    */
-  public AttachmentComponent(
-      Vector2 offset, PositionComponent copy, PositionComponent origin, boolean isTextureRotating) {
-    this(offset, copy, origin);
+  public AttachmentComponent(Vector2 offset, PositionComponent origin, boolean isTextureRotating) {
+    this(offset, origin);
     this.isTextureRotating = isTextureRotating;
+  }
+
+  /**
+   * Returns the PositionComponent that provides the position for the copy.
+   *
+   * @return the PositionComponent of the origin.
+   */
+  public PositionComponent getOrigin() {
+    return origin;
   }
 
   /**
