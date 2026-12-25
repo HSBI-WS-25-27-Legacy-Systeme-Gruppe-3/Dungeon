@@ -1,0 +1,6 @@
+#
+#Fri Dec 18 15:12:58 CET 2026
+no\ classes\ that\ reside\ in\ a\ package\ 'engine..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'feature..'=a3ca371e-69fe-43de-90fb-32500d6db0a3
+no\ classes\ that\ reside\ in\ a\ package\ 'engine..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'rooms..'=f2eca833-321e-4036-ace5-4359842958f1
+no\ classes\ that\ reside\ in\ a\ package\ 'escaperoom.foundation..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'rooms..'=40881571-c895-4447-b291-7c1ba24c3c52
+no\ classes\ that\ reside\ in\ a\ package\ 'feature..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'rooms..'=dec8dd98-1e01-457b-85ca-8650817367fc

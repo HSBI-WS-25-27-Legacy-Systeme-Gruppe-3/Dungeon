@@ -20,6 +20,7 @@ ext {
     jsonCanonicalizationVersion = '1.1'
     qrcodegenVersion = '1.8.0'
     checkstyleVersion = '14.3.0'
+    archunitVersion = '1.5.1'
 
 
     // -- NETWORK / SERVER
@@ -44,6 +45,7 @@ ext {
         junit                     : "org.junit.jupiter:junit-jupiter:$junitVersion",
         junitLauncher             : "org.junit.platform:junit-platform-launcher:$junitLauncherVersion",
         mockito_core              : "org.mockito:mockito-core:$mockitoVersion",
+        archunit_junit5           : "com.tngtech.archunit:archunit-junit5:$archunitVersion",
 
         // JSON validation and canonicalization
         jackson_databind          : "tools.jackson.core:jackson-databind:$jacksonVersion",
