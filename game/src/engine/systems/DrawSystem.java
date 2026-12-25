@@ -151,37 +151,25 @@ public final class DrawSystem extends System implements Disposable {
   private DrawSystem(final Res<ILevel> level) {
     super(AuthoritativeSide.BOTH, DrawComponent.class, PositionComponent.class);
     this.level = level;
-    onEntityAdd = (e) -> onEntityChanged(e, true);
-    onEntityRemove = (e) -> onEntityChanged(e, false);
+    onEntityAdd = this::addToDepthGroup;
+    onEntityRemove = this::forgetEntity;
     INSTANCE = this;
   }
 
-  private void onEntityChanged(Entity changed, boolean added) {
-    if (changed.fetch(DrawComponent.class).isEmpty()) return;
-    DSData data = DSData.build(changed);
-    int depth = data.dc.depth();
-    List<Entity> entitiesAtDepth = sortedEntities.get(depth);
+  private void addToDepthGroup(Entity added) {
+    int depth = DSData.build(added).dc.depth();
+    List<Entity> entitiesAtDepth = sortedEntities.computeIfAbsent(depth, k -> new ArrayList<>());
+    if (!entitiesAtDepth.contains(added)) entitiesAtDepth.add(added);
+  }
 
-    if (entitiesAtDepth == null) {
-      if (added) {
-        entitiesAtDepth = new ArrayList<>();
-        entitiesAtDepth.add(changed);
-        sortedEntities.put(depth, entitiesAtDepth);
-      }
-    } else if (!entitiesAtDepth.contains(changed) && added) {
-      entitiesAtDepth.add(changed);
-    } else if (!added) {
-      entitiesAtDepth.remove(changed);
+  private void forgetEntity(Entity removed) {
+    // Its components may already be gone or have another depth, so search every depth group.
+    // removeIf also drops duplicates, which changeEntityDepth can leave behind.
+    sortedEntities.values().forEach(group -> group.removeIf(removed::equals));
+    sortedEntities.values().removeIf(List::isEmpty);
 
-      // Clean up cached FBO if the entity is removed
-      if (entityFboCache.containsKey(changed)) {
-        FBO_POOL.free(entityFboCache.remove(changed));
-      }
-
-      if (entitiesAtDepth.isEmpty()) {
-        sortedEntities.remove(depth);
-      }
-    }
+    FrameBuffer cachedFbo = entityFboCache.remove(removed);
+    if (cachedFbo != null) FBO_POOL.free(cachedFbo);
   }
 
   /**
