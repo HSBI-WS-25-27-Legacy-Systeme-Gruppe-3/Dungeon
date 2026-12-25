@@ -9,6 +9,7 @@ import engine.level.Tile;
 import engine.level.elements.ILevel;
 import engine.level.elements.tile.ExitTile;
 import engine.level.loader.DungeonLoader;
+import engine.resources.Res;
 import engine.resources.Resources;
 import engine.utils.IVoidFunction;
 import engine.utils.Tuple;
@@ -41,6 +42,7 @@ public final class LevelSystem extends System {
 
   private static final String SOUND_EFFECT = "enterDoor";
 
+  private final Res<ILevel> level;
   private IVoidFunction onLevelLoad = () -> {};
   private IVoidFunction onEndTile;
 
@@ -53,6 +55,7 @@ public final class LevelSystem extends System {
    */
   public LevelSystem() {
     super(AuthoritativeSide.BOTH, PlayerComponent.class, PositionComponent.class);
+    this.level = Resources.level();
     this.onEndTile = DungeonLoader::loadNextLevel;
   }
 
@@ -97,7 +100,7 @@ public final class LevelSystem extends System {
    * @return True if the entity is on the end tile, else false.
    */
   private boolean isOnOpenEndTile(final Entity entity) {
-    Tile currentTile = Game.tileAtEntity(entity).orElse(null);
+    Tile currentTile = level.get().flatMap(l -> l.tileAtEntity(entity)).orElse(null);
     if (currentTile == null) {
       return false;
     }
@@ -114,7 +117,7 @@ public final class LevelSystem extends System {
    */
   @Override
   public void execute() {
-    if (level().isEmpty()) {
+    if (level.get().isEmpty()) {
       return;
     }
 
