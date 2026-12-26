@@ -33,6 +33,7 @@ public class LeverSystem extends System {
   public LeverSystem() {
     super(LeverComponent.class);
     this.leverStates = new HashMap<>();
+    this.onEntityRemove = leverStates::remove;
   }
 
   /**
@@ -80,7 +81,8 @@ public class LeverSystem extends System {
                   .fetch(DrawComponent.class)
                   .ifPresent(d -> d.sendSignal(newState ? "on" : "off"));
 
-              leverStates.put(leverEntity, newState);
+              // A command may have removed the lever and its cached state during this tick.
+              leverStates.replace(leverEntity, newState);
             });
   }
 }
