@@ -465,17 +465,29 @@ public final class QuestLogUI {
     }
 
     int targetPlayerId = playerId.get();
-    DialogFactory.showInputDialog(
-        trans.text(T_NOTE_PROMPT),
-        trans.text(T_TITLE),
-        "",
-        trans.text(T_NOTE_PLACEHOLDER),
-        trans.text(onlyForCreator ? T_CREATE_PERSONAL : T_CREATE),
-        trans.text(T_CANCEL),
-        payload ->
-            handleSubmittedNote(questLogUi, targetPlayerId, selectedTab, onlyForCreator, payload),
-        () -> {},
-        targetPlayerId);
+    String prompt = trans.text(T_NOTE_PROMPT);
+    DialogContext context =
+        DialogContext.builder()
+            .type(DialogType.DefaultTypes.FREE_INPUT)
+            .put(DialogContextKeys.TITLE, trans.text(T_TITLE))
+            .put(DialogContextKeys.MESSAGE, prompt)
+            .put(DialogContextKeys.QUESTION, prompt)
+            .put(DialogContextKeys.INPUT_PREFILL, "")
+            .put(DialogContextKeys.INPUT_PLACEHOLDER, trans.text(T_NOTE_PLACEHOLDER))
+            .put(
+                DialogContextKeys.CONFIRM_LABEL,
+                trans.text(onlyForCreator ? T_CREATE_PERSONAL : T_CREATE))
+            .put(DialogContextKeys.CANCEL_LABEL, trans.text(T_CANCEL))
+            .build();
+    UIComponent noteUi = DialogFactory.show(context, targetPlayerId);
+    noteUi.registerCallback(
+        DialogContextKeys.ON_CONFIRM,
+        payload -> {
+          // The pausing input dialog must be closed before opening the refreshed quest log.
+          UIUtils.closeDialog(noteUi);
+          handleSubmittedNote(questLogUi, targetPlayerId, selectedTab, onlyForCreator, payload);
+        });
+    noteUi.registerCallback(DialogContextKeys.ON_CANCEL, ignored -> UIUtils.closeDialog(noteUi));
   }
 
   private static Optional<Integer> resolveSingleTargetPlayerId(int... targetEntityIds) {
