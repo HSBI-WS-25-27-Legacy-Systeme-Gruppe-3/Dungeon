@@ -22,6 +22,9 @@ public record TagParams(Map<String, String> values, Set<String> booleans) {
    * inside a quoted value escapes the following character (so {@code key="a \"b\" c"} yields {@code
    * a "b" c}).
    *
+   * <p>For example, {@code name= outline} assigns {@code outline} to {@code name}. Use {@code
+   * name="" outline} to specify an empty value followed by the {@code outline} flag.
+   *
    * @param raw the raw parameter string, or null/blank for empty params
    * @return the parsed TagParams
    */
