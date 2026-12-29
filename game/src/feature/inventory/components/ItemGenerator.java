@@ -14,10 +14,12 @@ import feature.inventory.items.ItemResourceEgg;
 import feature.inventory.items.ItemResourceMushroomRed;
 import feature.inventory.items.ItemWoodenArrow;
 import feature.inventory.items.ItemWoodenBow;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
 
 /**
  * A flexible random item generator that allows for custom weighting of items.
@@ -25,18 +27,32 @@ import java.util.function.Supplier;
  * <p>Items can be added to the generator with a specified weight, which will affect the probability
  * of that item being selected when generating a random item. The weights do not need to sum to 1.
  *
+ * <p>Entries are visited in registration order. An injected random source makes the selection
+ * reproducible when entries are registered in the same order. Random decisions inside item
+ * suppliers are independent of this source.
+ *
  * @see Item
  * @see feature.entities.MiscFactory#generateRandomItems(int, int) generateRandomItems
  */
 public class ItemGenerator {
-  private final Random random;
+  private final RandomGenerator random;
   private final Map<Supplier<Item>, Double> weightedItems;
   private double totalWeight;
 
-  /** Constructs an ItemRandomGenerator with a random seed. */
+  /** Constructs an ItemGenerator with a random seed. */
   public ItemGenerator() {
-    this.random = new Random();
-    this.weightedItems = new HashMap<>();
+    this(new Random());
+  }
+
+  /**
+   * Constructs an ItemGenerator using the given source for weighted item selection.
+   *
+   * @param random the source of random selection values
+   * @throws NullPointerException if the random source is null
+   */
+  public ItemGenerator(final RandomGenerator random) {
+    this.random = Objects.requireNonNull(random, "random");
+    this.weightedItems = new LinkedHashMap<>();
     this.totalWeight = 0.0;
   }
 
