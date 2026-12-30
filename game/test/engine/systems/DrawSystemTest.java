@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -30,6 +31,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Affine2;
 import com.badlogic.gdx.math.Vector2;
 import engine.input.CursorUtils;
+import engine.level.elements.ILevel;
 import engine.rendering.AtmosphereRenderer;
 import engine.utils.Point;
 import engine.utils.Rectangle;
@@ -127,6 +129,23 @@ class DrawSystemTest {
     frame.verify(pool).update();
     acquiredBuffers.forEach(buffer -> verify(pool).free(buffer));
     assertEquals(0.25f, DrawSystem.secondsElapsed());
+  }
+
+  @Test
+  void passesTheCurrentLevelToTheAtmosphereRendererAfterALevelChange() {
+    LevelSystem levelSystem = new LevelSystem();
+    ILevel firstLevel = mock(ILevel.class);
+    ILevel secondLevel = mock(ILevel.class);
+    system.execute();
+
+    levelSystem.loadLevel(firstLevel);
+    system.render(0.25f);
+    levelSystem.loadLevel(secondLevel);
+    system.render(0.25f);
+
+    InOrder frames = inOrder(atmosphere);
+    frames.verify(atmosphere).beginFrame(same(firstLevel), eq(640), eq(480), eq(0.25f), eq(0f));
+    frames.verify(atmosphere).beginFrame(same(secondLevel), eq(640), eq(480), eq(0.25f), eq(0.25f));
   }
 
   @Test
