@@ -10,6 +10,7 @@ import engine.utils.Point;
 import engine.utils.components.MissingComponentException;
 import feature.ai.AIUtils;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
@@ -35,17 +36,15 @@ public final class PatrolWalk implements Consumer<Entity> {
   private int currentCheckpoint = 0;
 
   /**
-   * WTF? (erster Satz kurze Beschreibung) .
+   * Creates a patrol with randomly selected checkpoints around the entity.
    *
-   * <p>Walks a random pattern in a radius around the entity. The checkpoints will be chosen
-   * randomly at first idle. After being initialized, the checkpoints won't change anymore, only the
-   * order may be.
+   * <p>The patrol selects its checkpoints once during initialization. If fewer accessible tiles are
+   * available than requested, it uses all of them.
    *
    * @param radius Max distance from the entity to walk.
-   * @param numberCheckpoints Number of checkpoints to walk to.
-   * @param pauseTime Max time in milliseconds to wait on a checkpoint. The actual time is a random
-   *     number between 0 and this value.
-   * @param mode WTF? .
+   * @param numberCheckpoints Maximum number of checkpoints to visit.
+   * @param pauseTime Time in milliseconds to wait at a checkpoint.
+   * @param mode Order in which to visit the checkpoints.
    */
   public PatrolWalk(float radius, int numberCheckpoints, int pauseTime, final MODE mode) {
     this.radius = radius;
@@ -61,28 +60,14 @@ public final class PatrolWalk implements Consumer<Entity> {
             .fetch(PositionComponent.class)
             .orElseThrow(() -> MissingComponentException.build(entity, PositionComponent.class));
     Point center = position.position();
-    Tile tile = Game.tileAt(position.position()).orElse(null);
-
-    if (tile == null) {
+    if (numberCheckpoints <= 0 || Game.tileAt(center).isEmpty()) {
       return;
     }
 
-    List<Tile> accessibleTiles = LevelUtils.accessibleTilesInRange(center, radius);
-
-    if (accessibleTiles.isEmpty()) {
-      return;
-    }
-
-    int maxTries = 0;
-    while (this.checkpoints.size() < numberCheckpoints
-        || accessibleTiles.size() == this.checkpoints.size()
-        || maxTries >= 1000) {
-      Tile t = accessibleTiles.get(RANDOM.nextInt(accessibleTiles.size()));
-      if (!this.checkpoints.contains(t)) {
-        this.checkpoints.add(t);
-      }
-      maxTries++;
-    }
+    List<Tile> accessibleTiles = new ArrayList<>(LevelUtils.accessibleTilesInRange(center, radius));
+    Collections.shuffle(accessibleTiles, RANDOM);
+    int count = Math.min(numberCheckpoints, accessibleTiles.size());
+    checkpoints.addAll(accessibleTiles.subList(0, count));
   }
 
   @Override
@@ -135,7 +120,9 @@ public final class PatrolWalk implements Consumer<Entity> {
                 position.position(), this.checkpoints.get(currentCheckpoint).position());
       }
       case BACK_AND_FORTH -> {
-        if (forward) {
+        if (checkpoints.size() == 1) {
+          currentCheckpoint = 0;
+        } else if (forward) {
           currentCheckpoint += 1;
           if (currentCheckpoint == checkpoints.size()) {
             forward = false;
@@ -156,7 +143,7 @@ public final class PatrolWalk implements Consumer<Entity> {
     }
   }
 
-  /** WTF? . */
+  /** Determines the order in which the patrol visits checkpoints. */
   public enum MODE {
     /** Walks to a random checkpoint. */
     RANDOM,
