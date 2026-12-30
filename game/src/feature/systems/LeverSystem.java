@@ -1,6 +1,7 @@
 package feature.systems;
 
 import engine.Entity;
+import engine.Game;
 import engine.System;
 import engine.components.DrawComponent;
 import engine.utils.components.MissingComponentException;
@@ -53,6 +54,11 @@ public class LeverSystem extends System {
     filteredEntityStream()
         .forEach(
             leverEntity -> {
+              // Skip entities that were removed earlier during this tick.
+              if (Game.findEntityById(leverEntity.id()).orElse(null) != leverEntity
+                  || !leverEntity.isPresent(LeverComponent.class)) {
+                return;
+              }
               LeverComponent leverComp =
                   leverEntity
                       .fetch(LeverComponent.class)

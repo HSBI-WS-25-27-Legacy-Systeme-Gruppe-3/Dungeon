@@ -136,6 +136,52 @@ public class LeverSystemTest {
     verifyNoMoreInteractions(previousCommand, newCommand);
   }
 
+  /** A lever removed by another lever must not restore its cached state. */
+  @Test
+  void leverRemovedByAnotherLeverDuringTickStartsWithFreshState() {
+    IEntityCommand command = mock(IEntityCommand.class);
+    LeverComponent firstComponent = new LeverComponent(false, command);
+    LeverComponent secondComponent = new LeverComponent(false, command);
+    Entity first = addLever(firstComponent);
+    Entity second = addLever(secondComponent);
+
+    doAnswer(
+            invocation -> {
+              Game.remove(second);
+              return null;
+            })
+        .when(command)
+        .execute(first);
+
+    doAnswer(
+            invocation -> {
+              Game.remove(first);
+              return null;
+            })
+        .when(command)
+        .execute(second);
+
+    system.execute();
+
+    firstComponent.toggle();
+    secondComponent.toggle();
+    system.execute();
+
+    assertTrue(Game.existInGame(first) != Game.existInGame(second));
+
+    boolean firstSurvived = Game.existInGame(first);
+    Entity removed = firstSurvived ? second : first;
+    LeverComponent removedComponent = firstSurvived ? secondComponent : firstComponent;
+
+    verify(command).execute(firstSurvived ? first : second);
+
+    removedComponent.toggle();
+    Game.add(removed);
+    system.execute();
+
+    verifyNoMoreInteractions(command);
+  }
+
   /** Removing one lever must not reset the state of another lever. */
   @Test
   void removalDoesNotResetOtherLevers() {
