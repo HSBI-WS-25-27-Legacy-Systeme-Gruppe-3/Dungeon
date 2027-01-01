@@ -20,6 +20,7 @@ import engine.level.utils.DesignLabel;
 import engine.level.utils.LevelElement;
 import engine.network.handler.INetworkHandler;
 import engine.network.server.ClientState;
+import engine.systems.LevelSystem;
 import engine.utils.EntityIdProvider;
 import engine.utils.EntitySystemMapper;
 import engine.utils.Point;
@@ -73,10 +74,11 @@ class LastHourPlayerCheckpointTest {
     LastHourProgressNet.initialize();
     UsbStickItem.ensureRegistration();
 
-    previousLevel = LastHourLevel.getInstance();
+    Game.add(new LevelSystem());
     level =
         new LastHourLevel(
             new LevelElement[][] {{LevelElement.FLOOR}}, DesignLabel.DEFAULT, Map.of());
+    Game.currentLevel(level);
     level.playerStates = new LastHourPlayerStateSystem();
     Game.add(level.playerStates);
     LastHourLevel.INTRO_SHOWN_TO.clear();
@@ -97,9 +99,7 @@ class LastHourPlayerCheckpointTest {
     Game.removeAllEntities();
     Game.removeAllSystems();
     LastHourLevel.INTRO_SHOWN_TO.clear();
-    Field instance = LastHourLevel.class.getDeclaredField("Instance");
-    instance.setAccessible(true);
-    instance.set(null, previousLevel);
+    Game.currentLevel(null);
     MockNetworkHandler.useNetworkHandler(previousNetwork);
   }
 
