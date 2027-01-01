@@ -4,7 +4,9 @@ import engine.Entity;
 import engine.Game;
 import engine.game.PreRunConfiguration;
 import engine.language.Language;
+import engine.level.DungeonLevel;
 import engine.network.messages.c2s.DialogResponseMessage;
+import engine.resources.Resources;
 import engine.sound.CoreSounds;
 import engine.sound.Sounds;
 import feature.components.UIComponent;
@@ -15,7 +17,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
-import rooms.lasthour.level.LastHourLevel;
 import rooms.lasthour.modules.computer.content.BlogTab;
 import rooms.lasthour.util.LastHourPuzzle;
 import rooms.lasthour.util.LastHourQuestLogUtil;
@@ -342,11 +343,15 @@ public final class ComputerCallbacks {
     LastHourTracking.started(LastHourPuzzle.VIRUS_NEUTRALIZATION);
     LastHourQuestLogUtil.addVirusWarningQuestLogEntry();
     onVirusTriggered.accept(who);
-    Game.add(
-        EmoteFactory.createEmote(
-            LastHourLevel.getInstance().getPoint("pc-main").translate(1f, 1.5f),
-            Emote.FACE_ANGRY,
-            3000));
+    Resources.level()
+        .get()
+        .filter(DungeonLevel.class::isInstance)
+        .map(DungeonLevel.class::cast)
+        .ifPresent(
+            level ->
+                Game.add(
+                    EmoteFactory.createEmote(
+                        level.getPoint("pc-main").translate(1f, 1.5f), Emote.FACE_ANGRY, 3000)));
   }
 
   private static void neutralizeVirus(Entity stateEntity, String rawCode, Entity who) {

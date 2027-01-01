@@ -17,6 +17,7 @@ import engine.level.utils.DesignLabel;
 import engine.level.utils.LevelElement;
 import engine.rendering.Atmosphere;
 import engine.rendering.Light;
+import engine.resources.Resources;
 import engine.sound.CoreSounds;
 import engine.sound.Sounds;
 import engine.systems.DrawSystem;
@@ -105,7 +106,6 @@ public class LastHourLevel extends DungeonLevel {
   private static final Atmosphere LIGHTS_ON =
       Atmosphere.NEUTRAL.withBrightness(0.35f).withLantern(1f);
   private static final DungeonLogger LOGGER = DungeonLogger.getLogger(LastHourLevel.class);
-  private static LastHourLevel Instance = null;
 
   DoorTile storageDoor;
   DoorTile exitDoor;
@@ -165,16 +165,6 @@ public class LastHourLevel extends DungeonLevel {
   public LastHourLevel(
       LevelElement[][] layout, DesignLabel designLabel, Map<String, Point> namedPoints) {
     super(layout, designLabel, namedPoints, "last-hour-1");
-    Instance = this;
-  }
-
-  /**
-   * Gets the instance of the LastHourLevel.
-   *
-   * @return The instance of the LastHourLevel.
-   */
-  public static LastHourLevel getInstance() {
-    return Instance;
   }
 
   /**
@@ -183,7 +173,12 @@ public class LastHourLevel extends DungeonLevel {
    * @return the latest save revision, or zero before the level is initialized
    */
   public static int saveRevision() {
-    return Instance == null ? 0 : Instance.saveRevision;
+    return Resources.level()
+        .get()
+        .filter(LastHourLevel.class::isInstance)
+        .map(LastHourLevel.class::cast)
+        .map(level -> level.saveRevision)
+        .orElse(0);
   }
 
   Point worldPoint(String name) {
