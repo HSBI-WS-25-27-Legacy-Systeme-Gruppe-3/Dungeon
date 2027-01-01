@@ -1,5 +1,6 @@
 package engine.sound;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -208,6 +209,34 @@ public class AudioApiTest {
   }
 
   @Test
+  void playGlobalDoesNotUseForeignEntityWithReusedSoundHubId() {
+    Entity oldHub = audio.ensureSoundHub();
+    int id = oldHub.id();
+    Game.remove(oldHub);
+
+    Entity foreignEntity = new Entity(id, "speaker");
+    Game.add(foreignEntity);
+    assertSame(foreignEntity, Game.findEntityById(id).orElseThrow());
+    assertTrue(foreignEntity.fetch(SoundComponent.class).isEmpty());
+
+    long soundId = audio.playGlobal(SoundSpec.builder("test"));
+
+    assertAll(
+        () -> assertTrue(foreignEntity.fetch(SoundComponent.class).isEmpty()),
+        () -> {
+          List<Entity> hubs = entitiesNamed("SoundHub");
+          assertEquals(1, hubs.size());
+          Entity newHub = hubs.getFirst();
+          assertNotSame(oldHub, newHub);
+          Set<SoundSpec> sounds = soundsOf(newHub);
+          assertEquals(1, sounds.size());
+          SoundSpec sound = sounds.iterator().next();
+          assertEquals(soundId, sound.instanceId());
+          assertEquals("test", sound.soundName());
+        });
+  }
+
+  @Test
   void ensureSoundHubCreatesNewHubIfOldOneWasRemoved() {
     Entity oldHub = audio.ensureSoundHub();
     assertSame(oldHub, audio.ensureSoundHub());
@@ -217,6 +246,19 @@ public class AudioApiTest {
 
     assertNotSame(oldHub, newHub);
     assertEquals(List.of(newHub), entitiesNamed("SoundHub"));
+  }
+
+  @Test
+  void audioApiInstancesReuseTheirOwnSoundHubs() {
+    AudioApi otherAudio = new AudioApi();
+    Entity firstHub = audio.ensureSoundHub();
+    Entity secondHub = otherAudio.ensureSoundHub();
+
+    assertNotSame(firstHub, secondHub);
+    assertSame(firstHub, audio.ensureSoundHub());
+    assertSame(secondHub, otherAudio.ensureSoundHub());
+    assertSame(firstHub, Game.findEntityById(firstHub.id()).orElseThrow());
+    assertSame(secondHub, Game.findEntityById(secondHub.id()).orElseThrow());
   }
 
   @Test

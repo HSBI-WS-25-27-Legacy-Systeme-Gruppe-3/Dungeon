@@ -8,6 +8,7 @@ import engine.game.PreRunConfiguration;
 import engine.network.server.SoundTracker;
 import engine.utils.Point;
 import engine.utils.logging.DungeonLogger;
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,7 +48,7 @@ public final class AudioApi {
   private long instanceIdGenerator = 1L;
   private final ConcurrentHashMap<Long, List<Runnable>> onFinishedCallbacks =
       new ConcurrentHashMap<>();
-  private static Integer currentSoundHubId = null;
+  private WeakReference<Entity> currentSoundHub = new WeakReference<>(null);
 
   /**
    * Generates a globally unique sound instance ID.
@@ -281,17 +282,15 @@ public final class AudioApi {
   /**
    * Ensures a SoundHub entity exists.
    *
-   * <p>If the SoundHub already exists (tracked by {@link #currentSoundHubId}), it is returned.
-   * Otherwise, a new SoundHub entity is created and returned.
+   * <p>Reuses this instance's SoundHub only while the same entity is registered in the game.
+   * Otherwise, creates a new SoundHub.
    *
    * @return the SoundHub entity
    */
   public Entity ensureSoundHub() {
-    if (currentSoundHubId != null) {
-      Optional<Entity> hub = Game.findEntityById(currentSoundHubId);
-      if (hub.isPresent()) {
-        return hub.get();
-      }
+    Entity cachedHub = currentSoundHub.get();
+    if (cachedHub != null && Game.findEntityById(cachedHub.id()).orElse(null) == cachedHub) {
+      return cachedHub;
     }
 
     Entity hub =
@@ -300,8 +299,8 @@ public final class AudioApi {
             : Entity.createLocalEntity("SoundHub");
     hub.add(new SoundComponent());
     Game.add(hub);
-    currentSoundHubId = hub.id();
-    LOGGER.info("Created SoundHub entity with ID {}", currentSoundHubId);
+    currentSoundHub = new WeakReference<>(hub);
+    LOGGER.info("Created SoundHub entity with ID {}", hub.id());
     return hub;
   }
 }
