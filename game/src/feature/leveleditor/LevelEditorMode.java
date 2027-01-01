@@ -7,8 +7,10 @@ import engine.System;
 import engine.input.CursorUtils;
 import engine.level.DungeonLevel;
 import engine.level.Tile;
+import engine.level.elements.ILevel;
 import engine.level.utils.LevelElement;
-import engine.systems.LevelSystem;
+import engine.resources.Res;
+import engine.resources.Resources;
 import engine.utils.Point;
 import engine.utils.Vector2;
 import feature.systems.LevelEditorSystem;
@@ -41,6 +43,7 @@ public abstract class LevelEditorMode {
   private final String name;
   private final Runnable levelChangedCallback;
   private final Map<Integer, String> controls = new LinkedHashMap<>();
+  private final Res<ILevel> levelHandle;
 
   /**
    * Constructs a new LevelEditorMode with the given name.
@@ -49,7 +52,21 @@ public abstract class LevelEditorMode {
    * @param levelChangedCallback invoked after the mode changes the level.
    */
   public LevelEditorMode(String name, Runnable levelChangedCallback) {
+    this(name, levelChangedCallback, Resources.level());
+  }
+
+  /**
+   * Constructs a new LevelEditorMode with the given name and level handle.
+   *
+   * <p>Intended for tests, which can pass a fixed handle instead of the game state.
+   *
+   * @param name The name of this mode.
+   * @param levelChangedCallback invoked after the mode changes the level.
+   * @param levelHandle handle to the level this mode works on.
+   */
+  protected LevelEditorMode(String name, Runnable levelChangedCallback, Res<ILevel> levelHandle) {
     this.name = name;
+    this.levelHandle = Objects.requireNonNull(levelHandle);
     this.levelChangedCallback = Objects.requireNonNull(levelChangedCallback);
     Map<Integer, String> controls = getControls();
     if (controls != null) {
@@ -197,7 +214,8 @@ public abstract class LevelEditorMode {
 
   protected DungeonLevel getLevel() {
     Object currentLevel =
-        Game.currentLevel()
+        levelHandle
+            .get()
             .orElseThrow(() -> new IllegalStateException("No current level is loaded."));
     if (currentLevel instanceof DungeonLevel dungeonLevel) {
       return dungeonLevel;
@@ -221,7 +239,7 @@ public abstract class LevelEditorMode {
   }
 
   protected boolean setTile(Point position, LevelElement element) {
-    var level = LevelSystem.level().orElse(null);
+    var level = levelHandle.get().orElse(null);
     if (level == null) return false;
 
     Tile tile = level.tileAt(position).orElse(null);
